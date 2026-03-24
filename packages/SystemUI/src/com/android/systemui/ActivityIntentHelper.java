@@ -92,7 +92,8 @@ public class ActivityIntentHelper {
         return toActivityInfo(appList, intent, flags, currentUserId, mPm);
     }
 
-    private ActivityInfo getPendingTargetActivityInfo(PendingIntent intent, int currentUserId) {
+    /** Same as {@link #getTargetActivityInfo}, for a {@link PendingIntent}. */
+    public ActivityInfo getPendingTargetActivityInfo(PendingIntent intent, int currentUserId) {
         int flags = getTargetActivityInfoFlags(/* onlyDirectBootAware= */ false);
         final List<ResolveInfo> appList = intent.queryIntentComponents(flags);
         return toActivityInfo(appList, intent.getIntent(), flags, currentUserId, mPm);
