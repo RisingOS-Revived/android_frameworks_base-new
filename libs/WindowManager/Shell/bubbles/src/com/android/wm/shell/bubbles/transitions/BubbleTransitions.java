@@ -27,6 +27,7 @@ import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
 
 import static com.android.wm.shell.bubbles.Bubbles.DISMISS_ADDING_CANCELED;
+import static com.android.wm.shell.bubbles.Bubbles.DISMISS_INVALID_INTENT;
 import static com.android.wm.shell.bubbles.util.BubbleUtils.getEnterBubbleTransaction;
 import static com.android.wm.shell.bubbles.util.BubbleUtils.getExitBubbleTransaction;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_BUBBLES;
@@ -902,35 +903,46 @@ public class BubbleTransitions {
             mTaskViewTransitions.onExternalDone(mTransition);
             mTransition = null;
             final TaskViewTaskController tv = mBubble.getTaskView().getController();
-            final SurfaceControl.Transaction startT = new SurfaceControl.Transaction();
-            // Set task position to 0,0 as it will be placed inside the TaskView
-            startT.setPosition(mTaskLeash, 0, 0)
-                    .reparent(mTaskLeash, mBubble.getTaskView().getSurfaceControl())
-                    .setAlpha(mTaskLeash, 1f)
-                    .show(mTaskLeash);
-            final ActivityManager.RunningTaskInfo taskInfo =
-                    (ActivityManager.RunningTaskInfo) Objects.requireNonNull(mTaskInfo);
-            mTaskViewTransitions.prepareOpenAnimation(tv, true /* new */, startT, mFinishT,
-                    taskInfo, mTaskLeash, mFinishWct,
-                    true /* showBackgroundForTopTransparentActivity */);
-            // Add the task view task listener manually since we aren't going through
-            // TaskViewTransitions (which normally sets up the listener via a pending launch cookie)
-            // Note: In this path, because a new task is being started, the transition may receive
-            // the transition for the task before the organizer does
-            mTaskOrganizer.addListenerForTaskId(tv, mTaskInfo.taskId);
+            try {
+                final SurfaceControl.Transaction startT = new SurfaceControl.Transaction();
+                // Set task position to 0,0 as it will be placed inside the TaskView
+                startT.setPosition(mTaskLeash, 0, 0)
+                        .reparent(mTaskLeash, mBubble.getTaskView().getSurfaceControl())
+                        .setAlpha(mTaskLeash, 1f)
+                        .show(mTaskLeash);
+                final ActivityManager.RunningTaskInfo taskInfo =
+                        (ActivityManager.RunningTaskInfo) Objects.requireNonNull(mTaskInfo);
+                mTaskViewTransitions.prepareOpenAnimation(tv, true /* new */, startT, mFinishT,
+                        taskInfo, mTaskLeash, mFinishWct,
+                        true /* showBackgroundForTopTransparentActivity */);
+                // Add the task view task listener manually since we aren't going through
+                // TaskViewTransitions (which normally sets up the listener via a pending launch cookie)
+                // Note: In this path, because a new task is being started, the transition may receive
+                // the transition for the task before the organizer does
+                mTaskOrganizer.addListenerForTaskId(tv, mTaskInfo.taskId);
 
-            if (mFinishWct.isEmpty()) {
+                if (mFinishWct.isEmpty()) {
+                    mFinishWct = null;
+                }
+
+                float startScale = 1f;
+                if (mPlayConvertTaskAnimation) {
+                    mExpandedViewAnimator.animateConvert(startT, mStartBounds, startScale, mSnapshot,
+                            mTaskLeash,
+                            this::cleanup);
+                } else {
+                    startT.apply();
+                    mExpandedViewAnimator.animateExpand(null, this::cleanup);
+                }
+            } catch (RuntimeException e) {
+                // A TransitionHandler that claimed the transition must always finish it; bailing
+                // out without finishing (here addListenerForTaskId throws when the task already has
+                // a listener) deadlocks the Shell transition queue until the sync timeout.
+                Slog.w(TAG, "Failed to move task into a bubble; removing the bubble", e);
+                tv.setTaskNotFound();
                 mFinishWct = null;
-            }
-
-            float startScale = 1f;
-            if (mPlayConvertTaskAnimation) {
-                mExpandedViewAnimator.animateConvert(startT, mStartBounds, startScale, mSnapshot,
-                        mTaskLeash,
-                        this::cleanup);
-            } else {
-                startT.apply();
-                mExpandedViewAnimator.animateExpand(null, this::cleanup);
+                cleanup();
+                mBubbleController.removeBubble(mBubble.getKey(), DISMISS_INVALID_INTENT);
             }
         }
 

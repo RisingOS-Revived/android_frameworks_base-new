@@ -3810,6 +3810,14 @@ public class BubbleController implements ConfigurationChangeListener,
         }
 
         @Override
+        public void expandStackAndSelectBubble(PendingIntent pendingIntent, UserHandle user) {
+            mMainExecutor.execute(() -> {
+                BubbleController.this.expandStackAndSelectBubble(pendingIntent, user,
+                        EntryPoint.NOTIFICATION, null /* bubbleBarLocation */);
+            });
+        }
+
+        @Override
         public void showOrHideNoteBubble(Intent intent, UserHandle user, @Nullable Icon icon) {
             mMainExecutor.execute(
                     () -> BubbleController.this.showOrHideNotesBubble(intent, user, icon));

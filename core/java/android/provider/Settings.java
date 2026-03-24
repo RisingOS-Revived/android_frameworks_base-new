@@ -7296,6 +7296,13 @@ public final class Settings {
         public static final String STATUS_BAR_BRIGHTNESS_CONTROL_LOCKSCREEN = "status_bar_brightness_control_lockscreen";
 
         /**
+         * Whether to open apps in a bubble when tapping their notifications
+         * @hide
+         */
+        @android.annotation.Hide
+        public static final String NOTIFICATION_BUBBLE_APPS = "notification_bubble_apps";
+
+        /**
          * Whether triple tapping the status bar opens the current app in freeform
          * 0 = off, 1 = on
          */

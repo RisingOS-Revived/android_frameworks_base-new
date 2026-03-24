@@ -23,6 +23,7 @@ import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.app.ActivityManager;
 import android.app.NotificationChannel;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.pm.UserInfo;
 import android.graphics.drawable.Icon;
@@ -123,6 +124,15 @@ public interface Bubbles {
      * @param bubble the bubble to be selected
      */
     void expandStackAndSelectBubble(Bubble bubble);
+
+    /**
+     * Request the stack expand if needed, then select the specified Bubble as current
+     * using the PendingIntent.
+     *
+     * @param pendingIntent the intent to bubble
+     * @param user the user handle
+     */
+    void expandStackAndSelectBubble(PendingIntent pendingIntent, UserHandle user);
 
     /**
      * This method has different behavior depending on:
