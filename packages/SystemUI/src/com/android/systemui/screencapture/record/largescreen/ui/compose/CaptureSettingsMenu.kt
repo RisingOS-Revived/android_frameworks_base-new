@@ -214,6 +214,23 @@ fun CaptureSettingsMenu(viewModel: PreCaptureToolbarViewModel, screenRecordingSe
                 )
             }
 
+            if (recordParameters.blurControlSupported) {
+                val blurIcon by
+                    loadIcon(
+                        viewModel = viewModel,
+                        resId = R.drawable.ic_screenrecord_blur,
+                        contentDescription = null,
+                    )
+
+                SettingsMenuItem(
+                    text = stringResource(R.string.screenrecord_keep_blur_label),
+                    leadingIcon = blurIcon,
+                    checked = recordParameters.keepBlur,
+                    onCheckedChange = { recordParameters.setKeepBlur(it) },
+                    enabled = screenRecordingSelected,
+                )
+            }
+
             if (recordParameters.canUseHevc && hasHevcHwEncoder()) {
                 val hevcIcon by
                     loadIcon(
