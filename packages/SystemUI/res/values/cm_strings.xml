@@ -116,6 +116,13 @@
     <string name="battery_notification_channel_tv">Battery warning</string>
 
     <!-- Screen record -->
+    <!-- Screen recording option to use the display refresh rate. [CHAR LIMIT=50] -->
+    <string name="screenrecord_max_fps_label">Record at maximum FPS</string>
+    <!-- Summary for maximum-FPS screen recording. [CHAR LIMIT=NONE] -->
+    <string name="screenrecord_max_fps_summary">Match the recording frame rate to the current display refresh rate when supported by the encoder. Uses more power and storage.</string>
+    <!-- Maximum FPS is incompatible with Lower quality mode. -->
+    <string name="screenrecord_max_fps_low_quality_disabled">Turn off Lower quality to record at maximum FPS.</string>
+
     <string name="screenrecord_lowquality_label">Lower quality</string>
     <string name="screenrecord_lowquality_summary">For smaller file size</string>
     <string name="screenrecord_longer_timeout_switch_label">Larger file size limit</string>

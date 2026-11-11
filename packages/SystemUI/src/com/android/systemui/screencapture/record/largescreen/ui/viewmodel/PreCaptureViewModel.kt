@@ -380,6 +380,10 @@ constructor(
                 longerDuration = toolbarViewModel.recordParametersViewModel.longerDuration,
                 hevc = toolbarViewModel.recordParametersViewModel.hevc,
                 keepScreenAwake = toolbarViewModel.recordParametersViewModel.keepScreenAwake,
+                maxFps =
+                    toolbarViewModel.recordParametersViewModel.maxFpsSupported &&
+                        !toolbarViewModel.recordParametersViewModel.lowQuality &&
+                        toolbarViewModel.recordParametersViewModel.maxFps,
             ),
             delay = toolbarViewModel.recordParametersViewModel.recordingDelay,
         )

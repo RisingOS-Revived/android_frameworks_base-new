@@ -91,6 +91,8 @@ constructor(
     val longerDuration: Boolean by interactor::longerDuration
 
     val hevc: Boolean by interactor::hevc
+    val maxFpsSupported: Boolean by interactor::maxFpsSupported
+    val maxFps: Boolean by interactor::maxFps
 
     val keepScreenAwake: Boolean by interactor::keepScreenAwake
 
@@ -210,6 +212,10 @@ constructor(
 
     fun setSkipTime(skipTime: Boolean) {
         interactor.skipTime = skipTime
+    }
+
+    fun setMaxFps(maxFps: Boolean) {
+        interactor.maxFps = maxFps
     }
 
     @AssistedFactory
