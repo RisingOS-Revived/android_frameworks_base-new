@@ -85,6 +85,18 @@ constructor(
 
     var shouldShowFrontCamera: Boolean by mutableStateOf(recordingUiParameters.selfie.isEnabled)
 
+    val blurControlSupported: Boolean
+        get() = context.resources.getBoolean(R.bool.config_screenRecorderDisableBlur)
+
+    private val keepBlurState =
+        mutableStateOf(Prefs.getInt(userContext, PREF_KEEP_BLUR, 0) == 1)
+    var keepBlur: Boolean
+        get() = keepBlurState.value
+        set(value) {
+            keepBlurState.value = value
+            Prefs.putInt(userContext, PREF_KEEP_BLUR, if (value) 1 else 0)
+        }
+
     private val lowQualityState =
         mutableStateOf(
             Prefs.getInt(
@@ -174,6 +186,7 @@ constructor(
     }
 
     companion object {
+        private const val PREF_KEEP_BLUR = "screenrecord_keep_blur"
         private const val PREF_TAPS = "screenrecord_show_taps"
         private const val PREF_LOW = "screenrecord_use_low_quality"
         private const val PREF_LONGER = "screenrecord_use_longer_timeout"

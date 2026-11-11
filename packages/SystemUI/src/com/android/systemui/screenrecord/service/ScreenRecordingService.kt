@@ -152,6 +152,12 @@ open class ScreenRecordingService : ComponentService() {
             Slog.e(tag, "Error starting screen recording", e)
             notificationInteractor.notifyErrorStarting(notificationId)
             showToast(R.string.screenrecord_start_error)
+
+            // The repository optimistically transitions to Started before making this Binder call.
+            // Report the failure so it rolls the controller/UI (including recording blur state)
+            // back to Stopped instead of leaving a phantom recording active.
+            launchCallbackAction { onRecordingInterrupted(userId, StopReason.STOP_ERROR) }
+
             stopForeground(STOP_FOREGROUND_DETACH)
             stopSelf()
         }
