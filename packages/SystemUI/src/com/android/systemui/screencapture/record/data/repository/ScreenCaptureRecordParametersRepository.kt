@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.systemui.Prefs
+import com.android.systemui.res.R
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.screencapture.common.ScreenCapture
 import com.android.systemui.screencapture.common.ScreenCaptureScope
@@ -55,6 +56,9 @@ constructor(
 
             else -> ScreenRecordingAudioSource.NONE
         }
+
+    val maxFpsSupported: Boolean
+        get() = context.resources.getBoolean(R.bool.config_screenRecorderHighRefreshRate)
 
     private val audioSourceState = mutableStateOf(loadAudioSource())
     var audioSource: ScreenRecordingAudioSource
@@ -143,6 +147,15 @@ constructor(
             Prefs.putInt(userContext, PREF_SKIP, if (value) 1 else 0)
         }
 
+    private val maxFpsState =
+        mutableStateOf(Prefs.getInt(userContext, PREF_MAX_FPS, 1) == 1)
+    var maxFps: Boolean
+        get() = maxFpsState.value
+        set(value) {
+            maxFpsState.value = value
+            Prefs.putInt(userContext, PREF_MAX_FPS, if (value) 1 else 0)
+        }
+
     private fun loadAudioSource(): ScreenRecordingAudioSource {
         val useAudio = Prefs.getInt(userContext, PREF_AUDIO, -1)
         if (useAudio == -1) return defaultAudioSource
@@ -169,5 +182,6 @@ constructor(
         private const val PREF_HEVC = "screenrecord_use_hevc"
         private const val PREF_KEEP_AWAKE = "screenrecord_keep_screen_awake"
         private const val PREF_SKIP = "screenrecord_skip_timer"
+        private const val PREF_MAX_FPS = "screenrecord_max_fps"
     }
 }

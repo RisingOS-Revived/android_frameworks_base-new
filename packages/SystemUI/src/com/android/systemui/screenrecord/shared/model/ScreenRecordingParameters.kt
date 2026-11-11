@@ -38,6 +38,7 @@ constructor(
     val longerDuration: Boolean = false,
     val hevc: Boolean = false,
     val keepScreenAwake: Boolean = false,
+    val maxFps: Boolean = false,
 ) : Parcelable {
 
     constructor(
@@ -60,6 +61,7 @@ constructor(
             RecordingServiceStrings::class.java,
         ),
         parcel.readParcelable(Uri::class.java.classLoader, Uri::class.java),
+        parcel.readBoolean(),
         parcel.readBoolean(),
         parcel.readBoolean(),
         parcel.readBoolean(),
@@ -87,6 +89,7 @@ constructor(
             writeBoolean(longerDuration)
             writeBoolean(hevc)
             writeBoolean(keepScreenAwake)
+            writeBoolean(maxFps)
         }
 
     companion object CREATOR : Parcelable.Creator<ScreenRecordingParameters> {
