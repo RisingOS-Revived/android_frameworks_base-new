@@ -74,6 +74,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.PowerManager;
 import android.os.PowerManagerInternal;
+import android.os.Looper;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.provider.Settings;
@@ -2291,6 +2292,10 @@ public final class NotificationPanelViewController implements
     }
 
     private void falsingAdditionalTapRequired() {
+        if (!Looper.getMainLooper().isCurrentThread()) {
+            mView.post(this::falsingAdditionalTapRequired);
+            return;
+        }
         if (mStatusBarStateController.getState() == StatusBarState.SHADE_LOCKED) {
             mTapAgainViewController.show();
         } else {
