@@ -5921,6 +5921,8 @@
   <java-symbol name="customColorSurfaceEffect1" type="color"/>
   <java-symbol name="customColorSurfaceEffect2" type="color"/>
   <java-symbol name="customColorSurfaceEffect3" type="color"/>
+  <java-symbol name="surface_effect_1" type="color"/>
+  <java-symbol name="surface_effect_2" type="color"/>
   <java-symbol name="customColorSurfaceEffect0Fallback" type="color"/>
 
   <java-symbol name="system_brand_a_light" type="color"/>
