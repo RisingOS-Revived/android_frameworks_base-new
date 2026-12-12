@@ -149,4 +149,8 @@
          before the network type icon together with its start margin. -->
     <dimen name="status_bar_hd_badge_height">@dimen/status_bar_mobile_type_size_updated</dimen>
     <dimen name="status_bar_hd_badge_margin_end">3.5sp</dimen>
+
+    <!-- Maximum status bar burn-in protection offsets. -->
+    <dimen name="status_bar_burn_in_max_offset_x">2px</dimen>
+    <dimen name="status_bar_burn_in_max_offset_y">2px</dimen>
 </resources>
