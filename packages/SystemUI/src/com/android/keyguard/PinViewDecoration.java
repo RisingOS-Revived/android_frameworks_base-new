@@ -47,6 +47,7 @@ final class PinViewDecoration {
     boolean active() { return attached && appearance.enabled(); }
     boolean customColor() { return attached && appearance.customColor(); }
     int firstColor() { return appearance.firstColor(); }
+    int textColor(int surface) { return appearance.textColorForFill(surface); }
     void draw(Canvas canvas, int width, int height) {
         if (active()) appearance.draw(canvas, width, height,
                 view.getResources().getDisplayMetrics().density, view.isEnabled(), 0);

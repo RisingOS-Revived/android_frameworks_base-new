@@ -17,6 +17,8 @@ import android.graphics.Shader;
 import android.os.UserHandle;
 import android.provider.Settings;
 
+import com.android.internal.graphics.ColorUtils;
+
 /** Visual-only decoration for device PIN digit keys. No credential data is read. */
 final class PinKeyAppearance {
     static final String[] KEYS = {"rising_pin_effect", "rising_pin_shape", "rising_pin_first_color",
@@ -62,6 +64,15 @@ final class PinKeyAppearance {
     boolean customColor() { return effect != 0; }
     int digitColor() { return digit; }
     int firstColor() { return first; }
+
+    int textColorForFill(int surface) {
+        int end = effect == 2 || effect == 4 ? second : first;
+        int fillAlpha = (effect == 3 || effect == 4) ? (100 - transparency) * 255 / 100 : 255;
+        int mid = ColorUtils.blendARGB(first, end, .5f);
+        int fill = ColorUtils.compositeColors(
+                ColorUtils.setAlphaComponent(mid, fillAlpha), surface);
+        return ColorUtils.calculateLuminance(fill) > 0.5 ? Color.BLACK : Color.WHITE;
+    }
 
     void draw(Canvas canvas, int w, int h, float density, boolean enabled) {
         draw(canvas, w, h, density, enabled, -1);
