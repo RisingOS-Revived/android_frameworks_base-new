@@ -763,8 +763,9 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                 mChromaAccent3 = object.optDouble("_chroma_accent3", 0.0);
                 mChromaNeutral1 = object.optDouble("_chroma_neutral1", 0.0);
                 mChromaNeutral2 = object.optDouble("_chroma_neutral2", 0.0);
+                boolean secondarySeedEnabled = object.optBoolean("_secondary_seed_enabled", true);
                 String secondarySeedHex = object.optString("_secondary_seed_color", "");
-                if (!secondarySeedHex.isEmpty()) {
+                if (secondarySeedEnabled && !secondarySeedHex.isEmpty()) {
                     try {
                         String colorStr = secondarySeedHex.startsWith("#")
                                 ? secondarySeedHex : "#" + secondarySeedHex;
