@@ -294,6 +294,9 @@ constructor(
             contentView.requireViewById<ProgressBar>(R.id.wifi_searching_progress).apply {
                 visibility = View.VISIBLE
             }
+        // Hide the legacy dialog divider so it does not stack above progressBar as a second bar.
+        contentView.findViewById<View>(R.id.divider)?.visibility = View.GONE
+        applyProgressBarState(isAnimating = false)
 
         // Background drawables
         entryBackgroundActive =
@@ -684,7 +687,10 @@ constructor(
             return
         }
         isProgressBarAnimating = isAnimating
+        applyProgressBarState(isAnimating)
+    }
 
+    private fun applyProgressBarState(isAnimating: Boolean) {
         // The progress bar when not animating,
         // changes color and fills to maximum to act as a static background.
         if (isAnimating) {
