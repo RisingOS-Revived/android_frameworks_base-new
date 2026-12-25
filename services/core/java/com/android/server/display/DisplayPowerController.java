@@ -1222,6 +1222,15 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     }
 
     private void setUpAutoBrightness(Context context, Handler handler) {
+        final AutomaticBrightnessController previous = mAutomaticBrightnessController;
+        createAutomaticBrightnessController(context, handler);
+        if (previous != null && previous != mAutomaticBrightnessController) {
+            // Its light sensor listener would otherwise stay registered.
+            previous.stop();
+        }
+    }
+
+    private void createAutomaticBrightnessController(Context context, Handler handler) {
         mUseSoftwareAutoBrightnessConfig = mDisplayDeviceConfig.isAutoBrightnessAvailable();
 
         if (!mUseSoftwareAutoBrightnessConfig || !mIsDisplayInternal) {
