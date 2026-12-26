@@ -1611,6 +1611,10 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces,
     private void adjustBrightness(int x) {
         mBrightnessChanged = true;
         if (mBrightnessAtTouchStart < 0f) {
+            final float brightness = mDisplayManager.getBrightness(mDisplayId);
+            if (Float.isFinite(brightness)) {
+                mCurrentBrightness = brightness;
+            }
             mBrightnessAtTouchStart = mCurrentBrightness;
             mInitialTouchX = x;
             return;
