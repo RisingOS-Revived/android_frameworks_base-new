@@ -179,6 +179,9 @@ public class CollapsingCoordinatorLayout extends CoordinatorLayout {
             actionBar.setDisplayShowTitleEnabled(true);
             if (SettingsThemeHelper.isExpressiveTheme(getContext())) {
                 actionBar.setHomeAsUpIndicator(R.drawable.settingslib_expressive_icon_back);
+                if (!TextUtils.isEmpty(mToolbarTitle)) {
+                    actionBar.setTitle(mToolbarTitle);
+                }
             }
         }
     }
@@ -218,6 +221,9 @@ public class CollapsingCoordinatorLayout extends CoordinatorLayout {
             actionBar.setDisplayShowTitleEnabled(true);
             if (SettingsThemeHelper.isExpressiveTheme(getContext())) {
                 actionBar.setHomeAsUpIndicator(R.drawable.settingslib_expressive_icon_back);
+                if (!TextUtils.isEmpty(mToolbarTitle)) {
+                    actionBar.setTitle(mToolbarTitle);
+                }
             }
         }
     }
@@ -233,9 +239,11 @@ public class CollapsingCoordinatorLayout extends CoordinatorLayout {
             Log.w(TAG, "initSettingsStyleToolBar: activity is null");
             return;
         }
+        if (!TextUtils.isEmpty(title)) {
+            mToolbarTitle = title;
+        }
         initSettingsStyleToolBar(activity);
         if (!TextUtils.isEmpty(title) && mCollapsingToolbarLayout != null) {
-            mToolbarTitle = title;
             mCollapsingToolbarLayout.setTitle(mToolbarTitle);
         }
     }
