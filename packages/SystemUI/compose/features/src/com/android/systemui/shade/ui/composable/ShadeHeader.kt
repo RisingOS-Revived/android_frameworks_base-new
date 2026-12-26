@@ -679,6 +679,7 @@ fun ContentScope.OverlayShadeHeader(
                         viewModel = viewModel,
                         showIcon = true,
                         useExpandedFormat = false,
+                        textColor = quickSettingsHighlight.foregroundColor,
                         chipHighlightModel = quickSettingsHighlight,
                     )
                 }
