@@ -20,6 +20,7 @@ package com.android.systemui.notifications.ui.composable
 import android.util.Log
 import android.view.View
 import android.view.ViewTreeObserver
+import android.view.WindowManager
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -69,6 +70,8 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -96,7 +99,6 @@ import com.android.compose.nestedscroll.OnStopScope
 import com.android.compose.nestedscroll.PriorityNestedScrollConnection
 import com.android.compose.nestedscroll.ScrollController
 import com.android.compose.snapshot.ObserveReads
-import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_ROW_EXPAND
 import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_SCROLL_FLING
 import com.android.internal.jank.InteractionJankMonitor
@@ -109,6 +111,7 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.session.ui.composable.sessionCoroutineScope
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.ui.ShadeColors
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix
 import com.android.systemui.statusbar.notification.shared.ScrollShadeOnBottomNotifExpand
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
@@ -746,8 +749,18 @@ fun ContentScope.NestedScrollingNotificationPanel(
         background = {
             // NotificationPanel background
             val scrimBackgroundColor =
-                if (isScrimTinted) LocalAndroidColorScheme.current.surfaceEffect0
-                else Color.Transparent
+                if (isScrimTinted) {
+                    // Read the configuration to follow theme changes.
+                    LocalConfiguration.current
+                    val context = LocalContext.current
+                    val blurSupported =
+                        context
+                            .getSystemService(WindowManager::class.java)
+                            .isCrossWindowBlurEnabled
+                    Color(ShadeColors.combinedNotificationBackground(context, blurSupported))
+                } else {
+                    Color.Transparent
+                }
             val scrimCornerRadius = dimensionResource(R.dimen.notification_scrim_corner_radius)
             Box(
                 modifier =
