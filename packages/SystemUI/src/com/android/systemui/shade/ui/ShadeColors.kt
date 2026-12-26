@@ -31,6 +31,7 @@ import android.provider.Settings
 import com.android.internal.graphics.ColorUtils
 import com.android.internal.graphics.cam.Cam
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelColor
+import com.android.systemui.common.shared.colors.SurfaceEffectColors
 import com.android.systemui.res.R
 import kotlin.math.max
 import kotlin.math.min
@@ -102,6 +103,18 @@ object ShadeColors {
             hct(context, s, chroma, tone, 1f)
         }
     }
+
+    /**
+     * Background behind the notifications in the combined shade. It follows the shade color style
+     * like the panel does, so that both halves of the shade match.
+     */
+    @JvmStatic
+    fun combinedNotificationBackground(context: Context, blurSupported: Boolean): Int =
+        if (style(context) == Style.AOSP) {
+            SurfaceEffectColors.surfaceEffect0(context)
+        } else {
+            notificationScrim(context, blurSupported)
+        }
 
     @JvmStatic
     fun shadePanelScrimBehind(context: Context): Int =
