@@ -33,8 +33,8 @@
         <com.google.android.material.appbar.CollapsingToolbarLayout
             android:id="@+id/collapsing_toolbar"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/settingslib_toolbar_layout_height"
-            app:layout_scrollFlags="scroll|exitUntilCollapsed|snap"
+            android:layout_height="?attr/actionBarSize"
+            app:titleEnabled="false"
             app:toolbarId="@id/action_bar"
             style="@style/SettingsLibCollapsingToolbarLayoutStyle.Expressive">
 
