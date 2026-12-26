@@ -184,7 +184,7 @@ public class CollapsingToolbarDelegate {
                 if (useCollapsingToolbar && mIsExpressiveTheme) {
                     actionBar.setHomeAsUpIndicator(R.drawable.settingslib_expressive_icon_back);
                 }
-                actionBar.setDisplayShowTitleEnabled(true);
+                actionBar.setDisplayShowTitleEnabled(!mIsExpressiveTheme);
             }
         }
 
@@ -388,7 +388,7 @@ public class CollapsingToolbarDelegate {
             if (mIsExpressiveTheme) {
                 actionBar.setHomeAsUpIndicator(R.drawable.settingslib_expressive_icon_back);
             }
-            actionBar.setDisplayShowTitleEnabled(true);
+            actionBar.setDisplayShowTitleEnabled(!mIsExpressiveTheme);
         }
     }
 
@@ -405,7 +405,7 @@ public class CollapsingToolbarDelegate {
             if (mIsExpressiveTheme) {
                 actionBar.setHomeAsUpIndicator(R.drawable.settingslib_expressive_icon_back);
             }
-            actionBar.setDisplayShowTitleEnabled(true);
+            actionBar.setDisplayShowTitleEnabled(!mIsExpressiveTheme);
         }
     }
 
