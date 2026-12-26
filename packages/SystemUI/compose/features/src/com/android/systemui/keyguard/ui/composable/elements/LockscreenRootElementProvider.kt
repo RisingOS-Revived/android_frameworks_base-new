@@ -26,10 +26,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.res.booleanResource
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Constraints
@@ -306,6 +308,7 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
     modifier: Modifier = Modifier,
 ) {
     val isBlurredWallpaperOnShadeSupported = booleanResource(R.bool.config_supportBlurredWallpaper)
+    val indicationMarginBottom = dimensionResource(R.dimen.keyguard_indication_margin_bottom)
 
     // LINT.IfChange
     Layout(
@@ -354,18 +357,7 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
                 bottom = lockIconPlaceable[LockIconAlignmentLines.Bottom],
             )
 
-        val upperRegionMaxHeight = lockIconBounds.top - statusBarPlaceable.measuredHeight
         val lowerRegionMaxHeight = constraints.maxHeight - lockIconBounds.bottom
-
-        val upperRegionPlaceable =
-            upperRegionMeasurable.measure(
-                Constraints(
-                    minWidth = 0,
-                    maxWidth = constraints.maxWidth.coerceAtLeast(0),
-                    minHeight = 0,
-                    maxHeight = upperRegionMaxHeight.coerceAtLeast(0),
-                )
-            )
 
         val lowerRegionPlaceable =
             lowerRegionMeasurable.measure(
@@ -374,6 +366,30 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
                     maxWidth = constraints.maxWidth.coerceAtLeast(0),
                     minHeight = 0,
                     maxHeight = lowerRegionMaxHeight.coerceAtLeast(0),
+                )
+            )
+
+        // The indication area may be raised over the sensor. Keep everything else above it then.
+        val raisedIndicationAreaTop =
+            lowerRegionPlaceable[IndicationAreaAlignmentLines.RaisedTop].let { top ->
+                if (top == AlignmentLine.Unspecified) {
+                    Int.MAX_VALUE
+                } else {
+                    val height =
+                        lowerRegionPlaceable[IndicationAreaAlignmentLines.RaisedBottom] - top
+                    constraints.maxHeight - indicationMarginBottom.roundToPx() - height
+                }
+            }
+        val upperRegionMaxHeight =
+            min(lockIconBounds.top, raisedIndicationAreaTop) - statusBarPlaceable.measuredHeight
+
+        val upperRegionPlaceable =
+            upperRegionMeasurable.measure(
+                Constraints(
+                    minWidth = 0,
+                    maxWidth = constraints.maxWidth.coerceAtLeast(0),
+                    minHeight = 0,
+                    maxHeight = upperRegionMaxHeight.coerceAtLeast(0),
                 )
             )
 
@@ -404,8 +420,11 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
             // inside it is not clipped to that and grows with its content (battery info is two
             // lines or more). Use its real top as the limit so the card never lands on it.
             val ambientBottomLimit =
-                if (indicationAreaTopPx > 0) min(shortcutsTop, indicationAreaTopPx)
-                else shortcutsTop
+                minOf(
+                    shortcutsTop,
+                    raisedIndicationAreaTop,
+                    if (indicationAreaTopPx > 0) indicationAreaTopPx else Int.MAX_VALUE,
+                )
             val ambientTop =
                 if (expandedAmbient) {
                     statusBarPlaceable.measuredHeight
