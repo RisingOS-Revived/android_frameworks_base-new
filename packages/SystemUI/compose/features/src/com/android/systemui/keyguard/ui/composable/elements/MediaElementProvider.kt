@@ -86,8 +86,11 @@ constructor(
                 }
 
             val root = LocalView.current.rootView
+            // AOD already shows the title and the artist below the clock.
             val mediaVisible =
-                viewModel.isMediaVisible && !viewModel.isCoveredByNotificationPreview
+                viewModel.isMediaVisible &&
+                    !viewModel.isCoveredByNotificationPreview &&
+                    !viewModel.isDozing
             DisposableEffect(root, mediaVisible) {
                 fun updateStacks(visible: Boolean) {
                     root.setTag(R.id.rising_stacks_media_visible, visible)
