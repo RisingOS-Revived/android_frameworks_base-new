@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="camera">Câmera</string>
+    <string name="clock_timer">Relógio/Timer</string>
+    <string name="calculator">Calculadora</string>
+    <string name="gallery">Galeria</string>
+    <string name="no_default_app_found">Nenhum app padrão de %1$s encontrado</string>
+    <string name="weather_data_unavailable">Dados indisponíveis</string>
+    <string name="omnijaws_weather">OmniJaws</string>
+    <string name="quick_settings_data_label">Dados móveis</string>
+    <string name="quick_settings_ringer_label">Modo de toque</string>
+    <string name="torch_active">Lanterna ativa</string>
+    <string name="google_wallet">Google Wallet</string>
+    <string name="lockscreen_notification_stack_expand">Expandir notificações</string>
+    <string name="lockscreen_notification_stack_collapse">Recolher notificações</string>
+</resources>

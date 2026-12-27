@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 Lunaris AOSP
+     SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="liquid_island_contents_hidden">Conteúdo oculto</string>
+    <string name="liquid_island_reply_hint">Mensagem</string>
+    <string name="liquid_island_answer">Atender</string>
+    <string name="liquid_island_decline">Recusar</string>
+    <string name="liquid_island_hang_up">Desligar</string>
+    <string xmlns:ns0="urn:oasis:names:tc:xliff:document:1.2" name="liquid_island_pane_title">Notificação de <ns0:g id="app" example="Messages">%1$s</ns0:g></string>
+    <string name="liquid_island_accessibility_expand">Mostrar notificação</string>
+    <string name="liquid_island_accessibility_open">Abrir app</string>
+    <string name="liquid_island_accessibility_dismiss">Ocultar</string>
+</resources>
