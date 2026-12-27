@@ -110,6 +110,7 @@ class CoreSettingsObserver extends ContentObserver {
         // add other secure settings here...
 
         sSystemSettingToTypeMap.put(Settings.System.TIME_12_24, String.class);
+        sSystemSettingToTypeMap.put(Settings.System.DISABLE_ANIMATION_ENGINE_TIME, int.class);
         // add other system settings here...
 
         sGlobalSettingToTypeMap.put(Settings.Global.DEBUG_VIEW_ATTRIBUTES, int.class);

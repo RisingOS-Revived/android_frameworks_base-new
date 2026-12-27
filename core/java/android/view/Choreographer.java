@@ -23,6 +23,8 @@ import static android.view.flags.Flags.FLAG_EXPECTED_PRESENTATION_TIME_API;
 
 import static com.android.window.flags.Flags.frameCheckpointBoosts;
 
+import android.animation.AnimationHandler;
+import android.animation.ValueAnimator;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -1163,6 +1165,7 @@ public final class Choreographer {
         // or buffer stuffing recovery. Reported for jank tracking.
         final long intendedFrameTimeNanos = frameTimeNanos;
         long offsetFrameTimeNanos = frameTimeNanos;
+        final long previousFrameTimeNanos;
         boolean resynced = false;
 
         // Evaluate if buffer stuffing recovery needs to start or end, and
@@ -1269,6 +1272,7 @@ public final class Choreographer {
                         vsyncEventData.preferredFrameTimeline().deadline, startNanos,
                         vsyncEventData.frameInterval, frameTimeNanos, -1);
                 mFrameScheduled = false;
+                previousFrameTimeNanos = mLastFrameTimeNanos;
                 mLastFrameTimeNanos = frameTimeNanos;
                 mLastFrameIntervalNanos = frameIntervalNanos;
                 mLastVsyncEventData.copyFrom(vsyncEventData);
@@ -1292,7 +1296,7 @@ public final class Choreographer {
             doCallbacks(Choreographer.CALLBACK_INPUT);
 
             mFrameInfo.markAnimationsStart();
-            doCallbacks(Choreographer.CALLBACK_ANIMATION);
+            doAnimationCallbacks(frameTimeNanos - previousFrameTimeNanos);
             doCallbacks(Choreographer.CALLBACK_INSETS_ANIMATION);
 
             mFrameInfo.markPerformTraversalsStart();
@@ -1325,6 +1329,7 @@ public final class Choreographer {
         boolean resynced = false;
         final long startNanos = System.nanoTime();
         final long frameIntervalNanos = vsyncEventData.frameInterval;
+        final long previousFrameTimeNanos;
         try {
             if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
                 Trace.traceBegin(
@@ -1375,6 +1380,7 @@ public final class Choreographer {
                     resynced = true;
                 }
 
+                previousFrameTimeNanos = mAnimationTime.getLastVsyncNanos();
                 final long resyncDelta = mAnimationTime.tick(frameTimeNanos, frameIntervalNanos);
 
                 mFrameInfo.setVsync(frameTimeNanos - resyncDelta, frameTimeNanos,
@@ -1401,7 +1407,7 @@ public final class Choreographer {
             doCallbacks(Choreographer.CALLBACK_INPUT);
 
             mFrameInfo.markAnimationsStart();
-            doCallbacks(Choreographer.CALLBACK_ANIMATION);
+            doAnimationCallbacks(frameTimeNanos - previousFrameTimeNanos);
             doCallbacks(Choreographer.CALLBACK_INSETS_ANIMATION);
 
             mFrameInfo.markPerformTraversalsStart();
@@ -1417,6 +1423,26 @@ public final class Choreographer {
                 Trace.traceEnd(Trace.TRACE_TAG_VIEW);
             }
             Trace.traceEnd(Trace.TRACE_TAG_VIEW);
+        }
+    }
+
+    /**
+     * Runs the animation callbacks. If the frame is late and
+     * {@link AnimationHandler#setFrameStepLimited(boolean)} is used, the animations that do not
+     * use AnimationHandler get slower during this frame, so they do not skip a part either.
+     */
+    private void doAnimationCallbacks(long elapsedNanos) {
+        final long elapsedMs = elapsedNanos / TimeUtils.NANOS_PER_MS;
+        final long stepMs = AnimationHandler.limitFrameStep(elapsedMs);
+        if (stepMs >= elapsedMs || mLooper != Looper.getMainLooper()) {
+            doCallbacks(Choreographer.CALLBACK_ANIMATION);
+            return;
+        }
+        ValueAnimator.setFrameSlowdown((float) elapsedMs / stepMs);
+        try {
+            doCallbacks(Choreographer.CALLBACK_ANIMATION);
+        } finally {
+            ValueAnimator.setFrameSlowdown(1f);
         }
     }
 
