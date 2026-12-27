@@ -45,6 +45,7 @@ import static com.android.internal.annotations.VisibleForTesting.Visibility.PACK
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PRIVATE;
 import static com.android.internal.os.SafeZipPathValidatorCallback.VALIDATE_ZIP_PATH_FOR_PATH_TRAVERSAL;
 
+import android.animation.AnimationHandler;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -6778,6 +6779,20 @@ public final class ActivityThread extends ClientTransactionHandler
             // request all activities to relaunch for the changes to take place
             relaunchAllActivities(true /* preserveWindows */, "onCoreSettingsChange");
         }
+        updateAnimationFrameStepLimit();
+    }
+
+    /** Updates whether late frames make the animations slower. It is only for the launchers. */
+    private void updateAnimationFrameStepLimit() {
+        if (mBoundApplication == null || mBoundApplication.appInfo == null) {
+            return;
+        }
+        AnimationHandler.setFrameStepLimited(
+                getIntCoreSetting(Settings.System.DISABLE_ANIMATION_ENGINE_TIME, 0) != 0
+                        && ArrayUtils.contains(
+                                Resources.getSystem().getStringArray(
+                                        R.array.config_launcherPackages),
+                                mBoundApplication.appInfo.packageName));
     }
 
     private boolean updateDebugViewAttributeState() {
@@ -8516,6 +8531,7 @@ public final class ActivityThread extends ClientTransactionHandler
         DateFormat.set24HourTimePref(is24Hr);
 
         updateDebugViewAttributeState();
+        updateAnimationFrameStepLimit();
 
         StrictMode.initThreadDefaults(data.appInfo);
         StrictMode.initVmDefaults(data.appInfo);

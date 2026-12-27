@@ -7764,6 +7764,16 @@ public final class Settings {
         public static final String ARCANE_IDLE_MANAGER = "arcane_idle_manager";
 
         /**
+         * Whether late frames make the animations of the launchers slower instead of skipping
+         * a part of them.
+         *   0 = disabled (default)
+         *   1 = enabled
+         */
+        @android.annotation.Hide
+        @Readable
+        public static final String DISABLE_ANIMATION_ENGINE_TIME = "disable_animation_engine_time";
+
+        /**
          * Use doubletap as doze pulse triggers
          */
         @android.annotation.Hide

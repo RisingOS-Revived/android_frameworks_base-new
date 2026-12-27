@@ -48,6 +48,15 @@ public class AnimationHandler {
     private static final String TAG = "AnimationHandler";
     private static final boolean LOCAL_LOGV = false;
 
+    // The most that an animation advances in one late frame, a frame at 60 Hz.
+    private static final long MAX_FRAME_STEP_MS = 17;
+
+    // Late frames never make an animation more than this many times slower, so it always ends.
+    private static final int MAX_SLOWDOWN = 10;
+
+    // Whether late frames make the animations of this process slower instead of skipping a part.
+    private static volatile boolean sFrameStepLimited = false;
+
     /**
      * Internal per-thread collections used to avoid set collisions as animations start and end
      * while being processed.
@@ -119,6 +128,11 @@ public class AnimationHandler {
     public static final ThreadLocal<AnimationHandler> sAnimatorHandler = new ThreadLocal<>();
     private static AnimationHandler sTestHandler = null;
     private boolean mListDirty = false;
+
+    // Time of the last frame while there are animations running, or -1.
+    private long mLastFrameTime = -1;
+    // How much the animations of this thread are behind the frame time due to late frames.
+    private long mTimeBehind = 0;
 
     public static AnimationHandler getInstance() {
         if (sTestHandler != null) {
@@ -387,7 +401,43 @@ public class AnimationHandler {
         }
     }
 
-    private void doAnimationFrame(long frameTime) {
+    /**
+     * Sets whether a late frame makes the animations of this process slower. By default they
+     * follow the clock, and skip the part that should have been drawn in the meantime.
+     */
+    public static void setFrameStepLimited(boolean limited) {
+        sFrameStepLimited = limited;
+    }
+
+    /**
+     * Returns how much the animations advance in a frame.
+     *
+     * @param elapsedMs The time since the previous frame.
+     */
+    public static long limitFrameStep(long elapsedMs) {
+        if (!sFrameStepLimited) {
+            return elapsedMs;
+        }
+        return Math.min(elapsedMs, Math.max(MAX_FRAME_STEP_MS, elapsedMs / MAX_SLOWDOWN));
+    }
+
+    /**
+     * Converts a time of {@link android.view.animation.AnimationUtils#currentAnimationTimeMillis()}
+     * to the time base of the frames that {@link AnimationFrameCallback} gets. They are the same
+     * unless {@link #setFrameStepLimited(boolean)} is used.
+     */
+    long toAnimationTime(long time) {
+        if (mLastFrameTime < 0 || time <= mLastFrameTime) {
+            return time - mTimeBehind;
+        }
+        return mLastFrameTime - mTimeBehind + limitFrameStep(time - mLastFrameTime);
+    }
+
+    private void doAnimationFrame(long realFrameTime) {
+        final long frameTime = toAnimationTime(realFrameTime);
+        mTimeBehind = realFrameTime - frameTime;
+        mLastFrameTime = realFrameTime;
+
         long currentTime = SystemClock.uptimeMillis();
         final int size = mAnimationCallbacks.size();
         for (int i = 0; i < size; i++) {
@@ -406,6 +456,11 @@ public class AnimationHandler {
             }
         }
         cleanUpList();
+        if (mAnimationCallbacks.size() == 0) {
+            // Nothing is running, so go back to the frame time.
+            mLastFrameTime = -1;
+            mTimeBehind = 0;
+        }
     }
 
     /**
