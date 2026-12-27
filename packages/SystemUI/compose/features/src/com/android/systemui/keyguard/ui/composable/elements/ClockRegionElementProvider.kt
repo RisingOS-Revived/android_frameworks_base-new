@@ -103,6 +103,8 @@ constructor(
                 risingClockInteractor.isRisingClockShown.collectAsStateWithLifecycle()
             val risingReplacesStockClock by
                 risingClockInteractor.replacesStockClock.collectAsStateWithLifecycle()
+            val clockDrawsOwnDate by
+                risingClockInteractor.drawsOwnDate.collectAsStateWithLifecycle()
 
             Column {
                 LockscreenElement(
@@ -165,7 +167,9 @@ constructor(
                     }
                 }
 
-                if (shouldDateWeatherBeBelowSmallClock || isDynamicClock) {
+                if (
+                    !clockDrawsOwnDate && (shouldDateWeatherBeBelowSmallClock || isDynamicClock)
+                ) {
                     LockscreenElement(
                         Smartspace.DWA.SmallClock.Row,
                         Modifier.padding(horizontal = smartspaceXPadding),
@@ -199,6 +203,8 @@ constructor(
                 risingClockInteractor.isRisingClockShown.collectAsStateWithLifecycle()
             val risingReplacesStockClock by
                 risingClockInteractor.replacesStockClock.collectAsStateWithLifecycle()
+            val clockDrawsOwnDate by
+                risingClockInteractor.drawsOwnDate.collectAsStateWithLifecycle()
 
             Column(
                 horizontalAlignment = Alignment.Start,
@@ -234,7 +240,7 @@ constructor(
                     verticalArrangement = Arrangement.Top,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    if (!shouldDateWeatherBeBelowLargeClock) {
+                    if (!clockDrawsOwnDate && !shouldDateWeatherBeBelowLargeClock) {
                         LockscreenElement(Smartspace.DWA.LargeClock.Above)
                     }
 
@@ -286,7 +292,7 @@ constructor(
                                 },
                         )
                     }
-                    if (shouldDateWeatherBeBelowLargeClock) {
+                    if (!clockDrawsOwnDate && shouldDateWeatherBeBelowLargeClock) {
                         LockscreenElement(Smartspace.DWA.LargeClock.Below)
                     }
                     if (!isRisingClockShown) RisingBelowClockElements()
