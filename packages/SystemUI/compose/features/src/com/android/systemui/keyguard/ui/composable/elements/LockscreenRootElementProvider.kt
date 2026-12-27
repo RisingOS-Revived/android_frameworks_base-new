@@ -71,6 +71,7 @@ import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenSc
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope.Companion.LockscreenElement
 import com.android.systemui.rising.scene.RisingLockscreenKeys
 import com.android.systemui.rising.scene.lockscreen.RisingDepthWallpaperSubject
+import com.android.systemui.rising.scene.lockscreen.RisingLockscreenClockInteractor
 import com.android.systemui.rising.scene.lockscreen.sharePointerInputWithSiblings
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.ShadeDisplayAware
@@ -91,6 +92,7 @@ constructor(
     private val ambientBounds: LockscreenAmbientBounds,
     private val wallpaperFocalAreaRepository: WallpaperFocalAreaRepository,
     private val keyguardExpansion: AxDynamicBarKeyguardExpansion,
+    private val risingClockInteractor: RisingLockscreenClockInteractor,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy { listOf(RootElement()) }
 
@@ -123,6 +125,11 @@ constructor(
                                     viewModel.setSmallClockBottom(rect.bottom)
                                     ambientBounds.smallClockBottom.value = rect.bottom
                                 }
+                                // Clock.Small is not placed while a clock style replaces it.
+                                RisingLockscreenKeys.ClockStyle ->
+                                    if (risingClockInteractor.replacesStockClock.value) {
+                                        viewModel.setSmallClockBottom(rect.bottom)
+                                    }
                                 Clock.Large -> ambientBounds.largeClockBottom.value = rect.bottom
                                 Smartspace.DWA.LargeClock.Below ->
                                     ambientBounds.largeDateWeatherBottom.value = rect.bottom
