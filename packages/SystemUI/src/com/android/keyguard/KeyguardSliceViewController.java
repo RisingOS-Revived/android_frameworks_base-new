@@ -78,6 +78,7 @@ public class KeyguardSliceViewController extends ViewController<KeyguardSliceVie
     private Uri mKeyguardSliceUri;
     private Slice mSlice;
     private Map<View, PendingIntent> mClickActions;
+    private boolean mDateHidden;
     private KeyguardInteractor mKeyguardInteractor;
     private PowerInteractor mPowerInteractor;
 
@@ -211,6 +212,19 @@ public class KeyguardSliceViewController extends ViewController<KeyguardSliceVie
     }
 
     /**
+     * Hides only the date, for clocks that already show one. The next alarm and do not disturb stay.
+     */
+    public void setDateHidden(boolean hidden) {
+        if (mDateHidden == hidden) {
+            return;
+        }
+        mDateHidden = hidden;
+        if (mSlice != null) {
+            showSlice(mSlice);
+        }
+    }
+
+    /**
      * Update contents of the view.
      */
     public void refresh() {
@@ -261,8 +275,9 @@ public class KeyguardSliceViewController extends ViewController<KeyguardSliceVie
 
         List<SliceContent> subItems = lc.getRowItems().stream().filter(sliceContent -> {
             String itemUri = sliceContent.getSliceItem().getSlice().getUri().toString();
-            // Filter out the action row
-            return !KeyguardSliceProvider.KEYGUARD_ACTION_URI.equals(itemUri);
+            // Filter out the action row, and the date if the clock shows its own
+            return !KeyguardSliceProvider.KEYGUARD_ACTION_URI.equals(itemUri)
+                    && !(mDateHidden && KeyguardSliceProvider.KEYGUARD_DATE_URI.equals(itemUri));
         }).collect(Collectors.toList());
 
 
