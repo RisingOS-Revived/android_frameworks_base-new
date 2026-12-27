@@ -71,6 +71,7 @@ import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenSc
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope.Companion.LockscreenElement
 import com.android.systemui.rising.scene.RisingLockscreenKeys
 import com.android.systemui.rising.scene.lockscreen.RisingDepthWallpaperSubject
+import com.android.systemui.rising.scene.lockscreen.sharePointerInputWithSiblings
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.wallpapers.data.repository.WallpaperFocalAreaRepository
@@ -478,7 +479,12 @@ private fun LockscreenScope<ContentScope>.IndependentInfoWidgets() {
     val isHidden =
         contentScope.isIdleWithBouncer() ||
             (isBlurredWallpaperOnShadeSupported && contentScope.isIdleWithOverlay())
-    Box(Modifier.fillMaxSize().thenIf(isHidden) { Modifier.graphicsLayer { alpha = 0f } }) {
+    Box(
+        Modifier.fillMaxSize()
+            // This covers the whole lock screen, which has to stay usable below it.
+            .sharePointerInputWithSiblings()
+            .thenIf(isHidden) { Modifier.graphicsLayer { alpha = 0f } }
+    ) {
         LockscreenElement(RisingLockscreenKeys.IndependentInfoWidgets)
     }
 }
