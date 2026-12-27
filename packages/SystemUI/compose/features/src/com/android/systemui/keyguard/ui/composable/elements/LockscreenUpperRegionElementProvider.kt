@@ -340,20 +340,28 @@ constructor(
             val stockClockBottom =
                 dimensionResource(R.dimen.keyguard_clock_top_margin) +
                     dimensionResource(clocksR.dimen.small_clock_height)
+            val dateWeatherHeight =
+                if (isDateWeatherBelowClock) {
+                    dimensionResource(clocksR.dimen.date_weather_view_height)
+                } else {
+                    0.dp
+                }
             val notificationsMargin = dimensionResource(R.dimen.keyguard_status_view_bottom_margin)
             var clockRegionHeightPx by remember { mutableIntStateOf(0) }
 
             Box(Modifier.fillMaxSize()) {
                 Column {
-                    Box(
-                        Modifier.padding(bottom = notificationsMargin)
-                            .heightIn(min = stockClockBottom)
-                            .onSizeChanged { clockRegionHeightPx = it.height }
-                    ) {
-                        CompositionLocalProvider(
-                            LocalUpperRegionPadding provides upperRegionPadding
+                    // Starts where it does with the stock clock, unless this one ends lower.
+                    Box(Modifier.heightIn(min = stockClockBottom + dateWeatherHeight)) {
+                        Box(
+                            Modifier.padding(bottom = notificationsMargin)
+                                .onSizeChanged { clockRegionHeightPx = it.height }
                         ) {
-                            LockscreenElement(Region.Clock.Small)
+                            CompositionLocalProvider(
+                                LocalUpperRegionPadding provides upperRegionPadding
+                            ) {
+                                LockscreenElement(Region.Clock.Small)
+                            }
                         }
                     }
                     if (!areNotificationsAboveClock) {
@@ -365,14 +373,7 @@ constructor(
                     }
                 }
                 if (areNotificationsAboveClock) {
-                    val top =
-                        stockClockBottom +
-                            notificationsMargin +
-                            if (isDateWeatherBelowClock) {
-                                dimensionResource(clocksR.dimen.date_weather_view_height)
-                            } else {
-                                0.dp
-                            }
+                    val top = stockClockBottom + notificationsMargin + dateWeatherHeight
                     // The app widgets end the clock region, and the notifications end above them.
                     val appWidgetsHeightPx = appWidgetsState.heightPx
                     val maxHeight =
