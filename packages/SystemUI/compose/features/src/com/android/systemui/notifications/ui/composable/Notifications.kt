@@ -246,7 +246,6 @@ fun ContentScope.ConstrainedNotificationStack(
                     debugLog(viewModel) { "Constrained.container onPlaced bounds=$rawBounds" }
                     if (!stacksActive) {
                         viewModel.setStackBounds(rawBounds)
-                        viewModel.onLockScreenStackBottomChanged(it.boundsInWindow().bottom)
                     }
                 }
                 .onUnplaced {
@@ -293,6 +292,13 @@ fun ContentScope.ConstrainedNotificationStack(
                 tag = "Constrained",
                 viewModel = viewModel,
                 stackScrollView = stackScrollView,
+                // The bottom of the notifications, not of all the space they could take.
+                modifier =
+                    Modifier.onGloballyPositioned { coordinates ->
+                        viewModel.onLockScreenStackBottomChanged(
+                            coordinates.boundsInWindow().bottom
+                        )
+                    },
             )
         }
         HeadsUpPlaceholder(
