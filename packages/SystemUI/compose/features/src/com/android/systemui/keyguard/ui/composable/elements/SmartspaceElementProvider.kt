@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +70,7 @@ import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenSc
 import com.android.systemui.plugins.keyguard.ui.composable.elements.MovableLockscreenElement
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.res.R
+import com.android.systemui.rising.scene.lockscreen.RisingLockscreenClockInteractor
 import com.android.systemui.settings.DisplayTracker
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shared.R as sharedR
@@ -93,6 +95,7 @@ constructor(
     private val keyguardInteractor: KeyguardInteractor,
     private val powerInteractor: PowerInteractor,
     private val aodBurnInViewModel: AodBurnInViewModel,
+    private val risingClockInteractor: RisingLockscreenClockInteractor,
 ) : LockscreenElementProvider {
     override val elements: List<MovableLockscreenElement> by lazy {
         listOf(
@@ -284,6 +287,14 @@ constructor(
                         as KeyguardSliceView
                 }
 
+            val clockDrawsOwnDate by
+                risingClockInteractor.drawsOwnDate.collectAsStateWithLifecycle()
+            var sliceController by
+                remember(sliceView) { mutableStateOf<KeyguardSliceViewController?>(null) }
+            LaunchedEffect(sliceController, clockDrawsOwnDate) {
+                sliceController?.setDateHidden(clockDrawsOwnDate)
+            }
+
             DisposableEffect(sliceView) {
                 val controller =
                     KeyguardSliceViewController(
@@ -297,6 +308,8 @@ constructor(
                         keyguardInteractor,
                         powerInteractor,
                     )
+                controller.setDateHidden(risingClockInteractor.drawsOwnDate.value)
+                sliceController = controller
                 controller.setupUri(null)
                 controller.init()
 

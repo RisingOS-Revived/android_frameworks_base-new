@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
+import org.lunaris.clockmaker.ClockDesign
+import org.lunaris.clockmaker.ClockElementKind
 import org.lunaris.clockmaker.ClockLayoutProfile
 import org.lunaris.clockmaker.DynamicClockSettings
 
@@ -73,23 +75,33 @@ constructor(
     /** Whether a clock style replaces the clock plugin (the stock clock is then not drawn). */
     val replacesStockClock: StateFlow<Boolean> = keyguardClockInteractor.isCustomClockEnabled
 
-    /** Whether each layout of the dynamic clock is a clock style; null if it is turned off. */
+    /** Whether the clock style has a date. Without one, the lock screen has to show its own. */
+    private val doesStyleDrawDate: Flow<Boolean> =
+        combine(
+                secureSettings.intSetting(ClockLayoutProfile.STYLE, 0),
+                secureSettings.stringSetting(ClockDesign.SETTING),
+                ::drawsDate,
+            )
+            .distinctUntilChanged()
+
+    /** Whether each layout of the dynamic clock draws a date; null if it is turned off. */
     private val dynamicClockLayouts: Flow<DynamicLayouts?> =
         combine(
                 secureSettings.intSetting(DynamicClockSettings.ENABLED, 0),
                 secureSettings.stringSetting(DynamicClockSettings.LAYOUTS),
-                replacesStockClock,
-            ) { enabled, setting, isStyle ->
+                doesStyleDrawDate,
+            ) { enabled, setting, styleDrawsDate ->
                 if (enabled == 0) {
                     null
                 } else {
                     val layouts = DynamicClockSettings.decode(setting)
-                    fun isLayoutStyle(size: String, small: Boolean): Boolean =
+                    fun layoutDrawsDate(size: String, small: Boolean): Boolean =
                         ClockLayoutProfile.parse(layouts?.optJSONObject(size)?.toString(), small)
-                            ?.let { it.style != 0 } ?: isStyle
+                            ?.let { drawsDate(it.style, it.values[ClockDesign.SETTING]) }
+                            ?: styleDrawsDate
                     DynamicLayouts(
-                        isSmallStyle = isLayoutStyle(DynamicClockSettings.SMALL, small = true),
-                        isLargeStyle = isLayoutStyle(DynamicClockSettings.LARGE, small = false),
+                        smallDrawsDate = layoutDrawsDate(DynamicClockSettings.SMALL, small = true),
+                        largeDrawsDate = layoutDrawsDate(DynamicClockSettings.LARGE, small = false),
                     )
                 }
             }
@@ -106,25 +118,43 @@ constructor(
         }
 
     /**
-     * Whether the clock on screen is a clock style. Those draw their own date, so the one of
-     * smartspace is hidden, like SmartspaceSection does. The dynamic clock turns into the stock one
-     * while dozing, which needs it.
+     * Whether the clock on screen is a clock style with its own date, so the one of smartspace is
+     * hidden. The dynamic clock turns into the stock one while dozing, which needs it.
      */
     val drawsOwnDate: StateFlow<Boolean> =
         combine(
                 replacesStockClock,
+                doesStyleDrawDate,
                 dynamicClockLayouts,
                 isDynamicClockSmall,
                 keyguardInteractor.isDozing,
-            ) { isStyle, dynamicLayouts, isSmall, isDozing ->
+            ) { isStyle, styleDrawsDate, dynamicLayouts, isSmall, isDozing ->
                 when {
-                    isStyle -> true
+                    isStyle -> styleDrawsDate
                     dynamicLayouts == null || isDozing -> false
-                    isSmall -> dynamicLayouts.isSmallStyle
-                    else -> dynamicLayouts.isLargeStyle
+                    isSmall -> dynamicLayouts.smallDrawsDate
+                    else -> dynamicLayouts.largeDrawsDate
                 }
             }
             .stateIn(applicationScope, SharingStarted.Eagerly, false)
 
-    private data class DynamicLayouts(val isSmallStyle: Boolean, val isLargeStyle: Boolean)
+    private fun drawsDate(style: Int, design: String?): Boolean =
+        when (style) {
+            0,
+            in STYLES_WITHOUT_DATE -> false
+            ClockDesign.STYLE ->
+                (ClockDesign.parse(design) ?: ClockDesign()).elements.any {
+                    it.visible &&
+                        (it.kind == ClockElementKind.DATE ||
+                            (it.kind == ClockElementKind.QUICKLOOK && it.quickLookDateFallback))
+                }
+            else -> true
+        }
+
+    private data class DynamicLayouts(val smallDrawsDate: Boolean, val largeDrawsDate: Boolean)
+
+    private companion object {
+        /** Stylish9 has only the weekday, Word and Big2 nothing. See CLOCK_LAYOUTS in ClockStyle. */
+        val STYLES_WITHOUT_DATE = setOf(16, 18, 65)
+    }
 }
