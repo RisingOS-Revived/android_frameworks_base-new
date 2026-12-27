@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright (C) 2026 Project ASCP
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="fingerprint_ql_guide_glide_message">Deslize até um ícone e solte para abrir</string>
+    <string name="fingerprint_ql_guide_down_to_edit_message">Deslize para baixo para editar o menu</string>
+    <string name="fingerprint_ql_edit_message">Solte para editar o menu</string>
+    <string name="fingerprint_ql_recommend_message">Abra funções ou apps rapidamente</string>
+    <string name="fingerprint_ql_recommend_sub_message">Deslize até um ícone vazio e solte para adicionar uma função ou app de abertura rápida.</string>
+    <string name="fingerprint_ql_setting_edit_title">Editar menu de abertura rápida</string>
+</resources>

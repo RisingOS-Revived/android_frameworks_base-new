@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2024-2026 Lunaris AOSP -->
+<resources>
+    <string name="lunaris_bar_auto_brightness">Brilho adaptável</string>
+    <string name="lunaris_bar_barcode_error">Este conteúdo não pode ser codificado no formato selecionado.</string>
+    <string name="lunaris_bar_charging">Carregando</string>
+    <string name="lunaris_bar_minutes_value">%1$d min</string>
+    <string name="lunaris_bar_no_shortcuts">Adicione apps, contatos ou ações nas configurações da LunarisBar.</string>
+    <string name="lunaris_bar_off">Desativado</string>
+    <string name="lunaris_bar_on">Ativado</string>
+    <string name="lunaris_bar_on_battery">Na bateria</string>
+    <string name="lunaris_bar_open">Abrir</string>
+    <string name="lunaris_bar_start_timer">Iniciar timer</string>
+    <string name="lunaris_bar_title">LunarisBar</string>
+    <string name="lunaris_bar_widget_unavailable">Este widget está indisponível. Adicione-o novamente nas configurações da LunarisBar.</string>
+    <string name="lunaris_bar_screen_sharing">Compartilhamento de tela</string>
+    <string name="lunaris_bar_privacy">Câmera e microfone</string>
+    <string name="lunaris_bar_privacy_settings">Configurações de privacidade</string>
+    <string name="lunaris_bar_battery_settings">Configurações da bateria</string>
+    <string name="lunaris_bar_settings">Configurações</string>
+    <string name="lunaris_bar_answer">Atender</string>
+    <string name="lunaris_bar_end_call">Encerrar chamada</string>
+    <string name="lunaris_bar_reply">Responder</string>
+    <string name="lunaris_bar_send_reply">Enviar resposta</string>
+    <plurals name="lunaris_bar_notification_count_a11y">
+            <item quantity="one">%1$d notificação</item>
+            <item quantity="other">%1$d notificações</item>
+        </plurals>
+    <string name="lunaris_bar_swipe_dismiss">Deslize para dispensar</string>
+    <string name="lunaris_bar_night_colors">Editar cores do tema escuro</string>
+    <string name="lunaris_bar_palette_day">Paleta do tema claro</string>
+    <string name="lunaris_bar_palette_night">Paleta do tema escuro</string>
+    <string name="lunaris_bar_media_favorite">Favorito</string>
+    <string name="lunaris_bar_media_output">Saída de áudio</string>
+</resources>
