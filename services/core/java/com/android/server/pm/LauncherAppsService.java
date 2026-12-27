@@ -49,10 +49,13 @@ import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
+import android.app.ActivityTaskManager;
 import android.app.AppGlobals;
 import android.app.AppOpsManager;
 import android.app.IApplicationThread;
 import android.app.PendingIntent;
+import android.app.TaskStackListener;
+import android.app.WindowConfiguration;
 import android.app.admin.DevicePolicyCache;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.app.role.RoleManager;
@@ -101,6 +104,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.IInterface;
 import android.os.ParcelFileDescriptor;
+import android.os.PatternMatcher;
 import android.os.Process;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
@@ -114,6 +118,7 @@ import android.provider.DeviceConfig;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.ArrayMap;
+import android.util.ArraySet;
 import android.util.Log;
 import android.util.Pair;
 import android.util.Slog;
@@ -146,6 +151,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermission;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -242,6 +248,8 @@ public class LauncherAppsService extends SystemService {
         private final PackageRemovedListener mPackageRemovedListener =
                 new PackageRemovedListener();
         private final HiddenPackageListener mHiddenPackageListener = new HiddenPackageListener();
+        private final PaletteChangedListener mPaletteChangedListener =
+                new PaletteChangedListener();
         @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
         final MyPackageMonitor mPackageMonitor = new MyPackageMonitor();
 
@@ -490,6 +498,11 @@ public class LauncherAppsService extends SystemService {
                 changedFilter.addDataScheme("package");
                 mContext.registerReceiverAsUser(mHiddenPackageListener, UserHandle.ALL,
                         changedFilter, /* broadcastPermission= */ null, mCallbackHandler);
+                final IntentFilter overlayFilter = new IntentFilter(Intent.ACTION_OVERLAY_CHANGED);
+                overlayFilter.addDataScheme("package");
+                overlayFilter.addDataSchemeSpecificPart("android", PatternMatcher.PATTERN_LITERAL);
+                mContext.registerReceiverAsUser(mPaletteChangedListener, UserHandle.ALL,
+                        overlayFilter, /* broadcastPermission= */ null, mCallbackHandler);
                 final long identity = Binder.clearCallingIdentity();
                 try {
                     mPackageMonitor.register(mContext, UserHandle.ALL, mCallbackHandler);
@@ -508,6 +521,7 @@ public class LauncherAppsService extends SystemService {
             if (mIsWatchingPackageBroadcasts) {
                 mContext.unregisterReceiver(mPackageRemovedListener);
                 mContext.unregisterReceiver(mHiddenPackageListener);
+                mContext.unregisterReceiver(mPaletteChangedListener);
                 mPackageMonitor.unregister();
                 mIsWatchingPackageBroadcasts = false;
             }
@@ -2712,6 +2726,96 @@ public class LauncherAppsService extends SystemService {
                 final String packageName = uri != null ? uri.getSchemeSpecificPart() : null;
                 if (userId != UserHandle.USER_NULL && packageName != null) {
                     mPackageMonitor.onPackageChanged(packageName, UserHandle.of(userId));
+                }
+            }
+        }
+
+        /**
+         * Launchers keep the icons they have drawn until the package changes, so an icon that uses
+         * the system palette would stay with the colors of the previous theme. The theme applies
+         * its colors with overlays of the framework, tell the launcher about those icons the next
+         * time that the user is on it.
+         */
+        private class PaletteChangedListener extends BroadcastReceiver {
+
+            // Only used on the thread of mCallbackHandler.
+            private final ArraySet<Integer> mPendingUsers = new ArraySet<>();
+            private final ArrayDeque<LauncherActivityInfoInternal> mPendingIcons =
+                    new ArrayDeque<>();
+            private final Runnable mCheckNextIcon = this::checkNextIcon;
+
+            // Only registered while a user is pending.
+            private final TaskStackListener mFocusListener = new TaskStackListener() {
+                @Override
+                public void onTaskFocusChanged(int taskId, boolean focused) {
+                    if (focused) {
+                        // This is called with the lock of the window manager.
+                        mCallbackHandler.post(PaletteChangedListener.this::loadIconsIfOnHome);
+                    }
+                }
+            };
+
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                final int userId = intent.getIntExtra(Intent.EXTRA_USER_ID, UserHandle.USER_NULL);
+                if (userId == UserHandle.USER_NULL) {
+                    return;
+                }
+                mPendingUsers.add(userId);
+                mActivityTaskManagerInternal.registerTaskStackListener(mFocusListener);
+                loadIconsIfOnHome();
+            }
+
+            private void loadIconsIfOnHome() {
+                if (mPendingUsers.isEmpty() || !isOnHome()) {
+                    return;
+                }
+                mActivityTaskManagerInternal.unregisterTaskStackListener(mFocusListener);
+                mCallbackHandler.removeCallbacks(mCheckNextIcon);
+                for (int i = 0; i < mPendingUsers.size(); i++) {
+                    final UserHandle user = UserHandle.of(mPendingUsers.valueAt(i));
+                    mPendingIcons.removeIf(icon -> icon.getUser().equals(user));
+                    mPendingIcons.addAll(queryIntentLauncherActivities(
+                            new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
+                            Process.SYSTEM_UID, Process.myPid(), user));
+                }
+                mPendingUsers.clear();
+                checkNextIcon();
+            }
+
+            private boolean isOnHome() {
+                try {
+                    final ActivityTaskManager.RootTaskInfo task =
+                            ActivityTaskManager.getService().getFocusedRootTaskInfo();
+                    return task != null
+                            && task.getActivityType() == WindowConfiguration.ACTIVITY_TYPE_HOME;
+                } catch (RemoteException e) {
+                    return false;
+                }
+            }
+
+            private void checkNextIcon() {
+                final LauncherActivityInfoInternal icon = mPendingIcons.poll();
+                if (icon == null) {
+                    return;
+                }
+                final ActivityInfo activity = icon.getActivityInfo();
+                if (PaletteIconDetector.usesPalette(mContext.getPackageManager(), activity)) {
+                    redrawIcon(activity.packageName, icon.getUser());
+                }
+                // Let the other work of this thread run in between.
+                mCallbackHandler.post(mCheckNextIcon);
+            }
+
+            private void redrawIcon(String packageName, UserHandle user) {
+                // The launcher redraws all icons of the package.
+                mPendingIcons.removeIf(icon -> icon.getUser().equals(user)
+                        && icon.getActivityInfo().packageName.equals(packageName));
+                // Its activities may be gone during an update, and a launcher would then delete
+                // its shortcuts. The end of the update redraws the icon anyway.
+                if (!mPackageManagerInternal.isPackageFrozen(packageName, Process.SYSTEM_UID,
+                        user.getIdentifier())) {
+                    mPackageMonitor.onPackageChanged(packageName, user);
                 }
             }
         }
