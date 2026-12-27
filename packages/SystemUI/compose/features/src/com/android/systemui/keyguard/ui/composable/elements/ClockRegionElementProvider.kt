@@ -60,6 +60,7 @@ import com.android.systemui.res.R
 import com.android.systemui.rising.scene.RisingLockscreenKeys
 import com.android.systemui.rising.scene.lockscreen.RisingLockscreenClockInteractor
 import com.android.systemui.rising.scene.lockscreen.fillUpperRegionPadding
+import com.android.systemui.rising.scene.lockscreen.paddingUnlessEmpty
 import com.android.systemui.rising.scene.lockscreen.risingClockTopPadding
 import com.android.systemui.shade.ShadeDisplayAware
 import dagger.Lazy
@@ -297,8 +298,11 @@ constructor(
     /** RisingOS weather, info widgets and lock screen widgets, in the legacy order. */
     @Composable
     private fun LockscreenScope<ElementContentScope>.RisingBelowClockElements() {
-        LockscreenElement(RisingLockscreenKeys.Weather, Modifier.padding(start = 24.dp, top = 8.dp))
-        LockscreenElement(RisingLockscreenKeys.InfoWidgets, Modifier.padding(top = 12.dp))
-        LockscreenElement(RisingLockscreenKeys.Widgets, Modifier.padding(top = 8.dp))
+        LockscreenElement(
+            RisingLockscreenKeys.Weather,
+            Modifier.paddingUnlessEmpty(start = 24.dp, top = 8.dp),
+        )
+        LockscreenElement(RisingLockscreenKeys.InfoWidgets, Modifier.paddingUnlessEmpty(top = 12.dp))
+        LockscreenElement(RisingLockscreenKeys.Widgets, Modifier.paddingUnlessEmpty(top = 8.dp))
     }
 }

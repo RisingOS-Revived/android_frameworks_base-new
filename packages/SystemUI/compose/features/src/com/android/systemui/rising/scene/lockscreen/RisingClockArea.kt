@@ -26,6 +26,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.android.systemui.res.R
@@ -50,6 +52,25 @@ internal fun Modifier.fillUpperRegionPadding(): Modifier {
         }
     }
 }
+
+/** Padding that goes away when the content is empty, so that hidden elements take no space. */
+internal fun Modifier.paddingUnlessEmpty(start: Dp = 0.dp, top: Dp = 0.dp): Modifier =
+    layout { measurable, constraints ->
+        val startPx = start.roundToPx()
+        val topPx = top.roundToPx()
+        val placeable =
+            measurable.measure(constraints.offset(horizontal = -startPx, vertical = -topPx))
+        if (placeable.width == 0 || placeable.height == 0) {
+            layout(constraints.minWidth, constraints.minHeight) { placeable.placeRelative(0, 0) }
+        } else {
+            layout(
+                constraints.constrainWidth(placeable.width + startPx),
+                constraints.constrainHeight(placeable.height + topPx),
+            ) {
+                placeable.placeRelative(startPx, topPx)
+            }
+        }
+    }
 
 /**
  * Space between the keyguard status bar and the RisingOS clock. The clock and its preview in the
