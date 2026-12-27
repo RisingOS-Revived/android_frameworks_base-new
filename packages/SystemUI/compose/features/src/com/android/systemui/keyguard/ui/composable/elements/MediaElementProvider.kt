@@ -23,7 +23,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
@@ -31,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import com.android.compose.animation.scene.ElementContentScope
@@ -118,7 +116,7 @@ constructor(
                         notificationAppearance = true, modifier = Modifier.fillMaxWidth())
                 } else contentScope.Element(
                     key = Media.Elements.MediaCarousel,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     LockscreenMedia(
                         viewModelFactory = viewModel.mediaViewModelFactory,
