@@ -318,20 +318,29 @@ public record BrightnessAnimationConfigData(RampRates rates, RampDurations durat
         }
 
         /**
-         * Loads default ramp durations from global config.xml resources, defaulting to 0ms.
+         * Loads default ramp durations from global config.xml resources. There is no resource for
+         * the decrease durations, which default to 0ms.
          *
          * @param res System {@link Resources} for loading global resources.
          * @param fallbackReasonFlags The bitmask flags of fallback reasons encountered so far.
          * @return A {@link RampDurations} populated with global fallback durations.
          */
         public static RampDurations loadFromConfigXml(Resources res, int fallbackReasonFlags) {
-            int flags = fallbackReasonFlags | DisplayConfigSourceReason.REASON_GLOBAL_MISSING;
-            return loadDefaultValues(flags);
+            long increaseMax = res.getInteger(com.android.internal.R
+                    .integer.config_brightness_ramp_increase_max_millis);
+            DisplayConfigSourceReason increaseReason = new DisplayConfigSourceReason(
+                    DisplayConfigSourceReason.SOURCE_GLOBAL_XML,
+                    fallbackReasonFlags);
+            DisplayConfigSourceReason decreaseReason = new DisplayConfigSourceReason(
+                    DisplayConfigSourceReason.SOURCE_DEFAULT,
+                    fallbackReasonFlags | DisplayConfigSourceReason.REASON_GLOBAL_MISSING);
+            return new RampDurations(
+                    DEFAULT_DURATION_CEILING_MILLIS, decreaseReason, increaseMax, increaseReason,
+                    DEFAULT_DURATION_CEILING_MILLIS, decreaseReason, increaseMax, increaseReason);
         }
 
         /**
-         * Loads ramp durations from display config, defaulting to 0ms when not
-         * specified.
+         * Loads ramp durations from display config or falls back to system resources.
          */
         public static RampDurations load(@Nullable DisplayConfiguration config, Resources res) {
             BigInteger increaseMax =

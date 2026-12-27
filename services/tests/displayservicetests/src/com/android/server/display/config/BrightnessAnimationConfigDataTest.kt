@@ -30,6 +30,7 @@ import org.junit.runners.JUnit4
 
 private const val FAST_RAMP_RATE_INT = 180
 private const val SLOW_RAMP_RATE_INT = 60
+private const val RAMP_INCREASE_MAX_MILLIS_INT = 1500
 private val REASON_DISPLAY = DisplayConfigSourceReason(
     DisplayConfigSourceReason.SOURCE_DISPLAY_XML,
     DisplayConfigSourceReason.REASON_NONE)
@@ -85,6 +86,9 @@ class BrightnessAnimationConfigDataTest {
                 R.integer.config_brightness_ramp_rate_fast, FAST_RAMP_RATE_INT)
         mContext.getOrCreateTestableResources().addOverride(
                 R.integer.config_brightness_ramp_rate_slow, SLOW_RAMP_RATE_INT)
+        mContext.getOrCreateTestableResources().addOverride(
+                R.integer.config_brightness_ramp_increase_max_millis,
+                RAMP_INCREASE_MAX_MILLIS_INT)
     }
 
     @Test
@@ -173,6 +177,8 @@ class BrightnessAnimationConfigDataTest {
             )
         }
 
+        setUpResources()
+
         val data = BrightnessAnimationConfigData.loadBrightnessAnimationConfigData(
             config, mResources)
 
@@ -180,10 +186,11 @@ class BrightnessAnimationConfigDataTest {
             fastDecrease = 0.01f, fastIncrease = 0.02f,
             slowDecrease = 0.03f, slowIncrease = 0.04f,
             slowDecreaseIdle = 0.05f, slowIncreaseIdle = 0.06f,
-            decreaseMaxMillis = 0L, increaseMaxMillis = 0L,
+            decreaseMaxMillis = 0L, increaseMaxMillis = RAMP_INCREASE_MAX_MILLIS_INT.toLong(),
             decreaseMaxIdleMillis = 5000L, increaseMaxIdleMillis = 4000L,
             ratesNormalReason = REASON_DISPLAY, ratesIdleReason = REASON_DISPLAY,
-            durationsNormalReason = REASON_DEFAULT_MISSING, durationsIdleReason = REASON_DISPLAY
+            durationsNormalReason = REASON_DEFAULT_MISSING, durationsIdleReason = REASON_DISPLAY,
+            increaseMaxMillisReason = REASON_GLOBAL_MISSING
         )
 
         assertThat(data).isEqualTo(expected)
@@ -233,11 +240,14 @@ class BrightnessAnimationConfigDataTest {
             fastDecrease = expectedFast, fastIncrease = expectedFast,
             slowDecrease = expectedSlow, slowIncrease = expectedSlow,
             slowDecreaseIdle = expectedSlow, slowIncreaseIdle = expectedSlow,
-            decreaseMaxMillis = 0L, increaseMaxMillis = 0L,
-            decreaseMaxIdleMillis = 0L, increaseMaxIdleMillis = 0L,
+            decreaseMaxMillis = 0L, increaseMaxMillis = RAMP_INCREASE_MAX_MILLIS_INT.toLong(),
+            decreaseMaxIdleMillis = 0L,
+            increaseMaxIdleMillis = RAMP_INCREASE_MAX_MILLIS_INT.toLong(),
             ratesNormalReason = REASON_GLOBAL_MISSING, ratesIdleReason = REASON_GLOBAL_IDLE_MISSING,
             durationsNormalReason = REASON_DEFAULT_MISSING, durationsIdleReason =
-                REASON_DEFAULT_IDLE_MISSING
+                REASON_DEFAULT_IDLE_MISSING,
+            increaseMaxMillisReason = REASON_GLOBAL_MISSING,
+            increaseMaxIdleMillisReason = REASON_GLOBAL_IDLE_MISSING
         )
 
         assertThat(data).isEqualTo(expected)
@@ -257,11 +267,14 @@ class BrightnessAnimationConfigDataTest {
             fastDecrease = expectedFast, fastIncrease = expectedFast,
             slowDecrease = expectedSlow, slowIncrease = expectedSlow,
             slowDecreaseIdle = expectedSlow, slowIncreaseIdle = expectedSlow,
-            decreaseMaxMillis = 0L, increaseMaxMillis = 0L,
-            decreaseMaxIdleMillis = 0L, increaseMaxIdleMillis = 0L,
+            decreaseMaxMillis = 0L, increaseMaxMillis = RAMP_INCREASE_MAX_MILLIS_INT.toLong(),
+            decreaseMaxIdleMillis = 0L,
+            increaseMaxIdleMillis = RAMP_INCREASE_MAX_MILLIS_INT.toLong(),
             ratesNormalReason = REASON_GLOBAL_MISSING, ratesIdleReason = REASON_GLOBAL_IDLE_MISSING,
             durationsNormalReason = REASON_DEFAULT_MISSING, durationsIdleReason =
-                REASON_DEFAULT_IDLE_MISSING
+                REASON_DEFAULT_IDLE_MISSING,
+            increaseMaxMillisReason = REASON_GLOBAL_MISSING,
+            increaseMaxIdleMillisReason = REASON_GLOBAL_IDLE_MISSING
         )
 
         assertThat(data).isEqualTo(expected)
@@ -322,6 +335,8 @@ class BrightnessAnimationConfigDataTest {
             brightnessRampConfig(increaseMaxMillis = "-1")
         }
 
+        setUpResources()
+
         val data = BrightnessAnimationConfigData.loadBrightnessAnimationConfigData(
             config, mResources)
 
@@ -329,10 +344,11 @@ class BrightnessAnimationConfigDataTest {
             fastDecrease = 0.01f, fastIncrease = 0.02f,
             slowDecrease = 0.03f, slowIncrease = 0.04f,
             slowDecreaseIdle = 0.05f, slowIncreaseIdle = 0.06f,
-            decreaseMaxMillis = 0L, increaseMaxMillis = 0L,
+            decreaseMaxMillis = 0L, increaseMaxMillis = RAMP_INCREASE_MAX_MILLIS_INT.toLong(),
             decreaseMaxIdleMillis = 5000L, increaseMaxIdleMillis = 4000L,
             ratesNormalReason = REASON_DISPLAY, ratesIdleReason = REASON_DISPLAY,
-            durationsNormalReason = REASON_DEFAULT_INVALID, durationsIdleReason = REASON_DISPLAY
+            durationsNormalReason = REASON_DEFAULT_INVALID, durationsIdleReason = REASON_DISPLAY,
+            increaseMaxMillisReason = REASON_GLOBAL_INVALID
         )
 
         assertThat(data).isEqualTo(expected)
@@ -376,11 +392,14 @@ class BrightnessAnimationConfigDataTest {
             fastDecrease = expectedFast, fastIncrease = expectedFast,
             slowDecrease = expectedSlow, slowIncrease = expectedSlow,
             slowDecreaseIdle = expectedSlow, slowIncreaseIdle = expectedSlow,
-            decreaseMaxMillis = 0L, increaseMaxMillis = 0L,
-            decreaseMaxIdleMillis = 0L, increaseMaxIdleMillis = 0L,
+            decreaseMaxMillis = 0L, increaseMaxMillis = RAMP_INCREASE_MAX_MILLIS_INT.toLong(),
+            decreaseMaxIdleMillis = 0L,
+            increaseMaxIdleMillis = RAMP_INCREASE_MAX_MILLIS_INT.toLong(),
             ratesNormalReason = REASON_GLOBAL_MISSING, ratesIdleReason = REASON_GLOBAL_MISSING,
             durationsNormalReason = REASON_DEFAULT_MISSING, durationsIdleReason =
-                REASON_DEFAULT_MISSING
+                REASON_DEFAULT_MISSING,
+            increaseMaxMillisReason = REASON_GLOBAL_MISSING,
+            increaseMaxIdleMillisReason = REASON_GLOBAL_MISSING
         )
 
         assertThat(data).isEqualTo(expected)

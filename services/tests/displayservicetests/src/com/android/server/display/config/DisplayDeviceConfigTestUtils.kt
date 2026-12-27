@@ -302,7 +302,9 @@ fun createBrightnessAnimationConfigData(
     durationsNormalReason: DisplayConfigSourceReason = DisplayConfigSourceReason(
         DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE),
     durationsIdleReason: DisplayConfigSourceReason = DisplayConfigSourceReason(
-        DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE)
+        DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE),
+    increaseMaxMillisReason: DisplayConfigSourceReason = durationsNormalReason,
+    increaseMaxIdleMillisReason: DisplayConfigSourceReason = durationsIdleReason
 ): BrightnessAnimationConfigData {
     return BrightnessAnimationConfigData(
         BrightnessAnimationConfigData.RampRates(
@@ -315,9 +317,9 @@ fun createBrightnessAnimationConfigData(
         ),
         BrightnessAnimationConfigData.RampDurations(
             decreaseMaxMillis, durationsNormalReason,
-            increaseMaxMillis, durationsNormalReason,
+            increaseMaxMillis, increaseMaxMillisReason,
             decreaseMaxIdleMillis, durationsIdleReason,
-            increaseMaxIdleMillis, durationsIdleReason
+            increaseMaxIdleMillis, increaseMaxIdleMillisReason
         )
     )
 }
