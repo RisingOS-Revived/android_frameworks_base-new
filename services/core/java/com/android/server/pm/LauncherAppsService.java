@@ -1054,9 +1054,10 @@ public class LauncherAppsService extends SystemService {
         }
 
         /**
-         * Returns whether the caller gets the packages of {@link AxSandboxService#isPackageHidden}.
-         * They look like any other app on the default launcher and, like in the package manager,
-         * they are not hidden from the system. No other app may know them.
+         * Returns whether the listener is told about the packages of
+         * {@link AxSandboxService#isPackageHidden}. The default launcher has to know that they
+         * changed to take their icons away, and they are not hidden from the system. No other app
+         * may know them.
          */
         private boolean canSeeHiddenPackages(int callingUid) {
             if (callingUid == Process.SYSTEM_UID) {
@@ -1099,9 +1100,7 @@ public class LauncherAppsService extends SystemService {
             List<String> launcherHiddenPkgs = Collections.emptyList();
             if (!isCallerSandboxApp) {
                 try {
-                    if (!canSeeHiddenPackages(callingUid)) {
-                        hiddenPkgs = AxSandboxService.get().getHiddenPackages(user.getIdentifier());
-                    }
+                    hiddenPkgs = AxSandboxService.get().getHiddenPackages(user.getIdentifier());
                     launcherHiddenPkgs = AxSandboxService.get().getHiddenFromLauncherPackages(user.getIdentifier());
                 } catch (Exception e) {
                     Slog.e(TAG, "Failed to retrieve hidden package lists from AxSandboxService", e);
@@ -1217,14 +1216,15 @@ public class LauncherAppsService extends SystemService {
         }
 
         /**
-         * Returns whether the user has hidden the package from the launcher, for the queries about
-         * a single package to agree with {@link #queryIntentLauncherActivities}. This is not for
-         * {@link AxSandboxService#isPackageHidden}, whose apps stay on the launcher.
+         * Returns whether the user has hidden the package with Hide App or Hide from Launcher of
+         * Sandbox, for the queries about a single package to agree with
+         * {@link #queryIntentLauncherActivities}.
          */
         private boolean isHiddenFromLauncher(String packageName, UserHandle user) {
             final AxSandboxService sandbox = AxSandboxService.get();
             if (sandbox == null
-                    || !sandbox.isPackageHiddenFromLauncher(packageName, user.getIdentifier())) {
+                    || (!sandbox.isPackageHidden(packageName, user.getIdentifier())
+                    && !sandbox.isPackageHiddenFromLauncher(packageName, user.getIdentifier()))) {
                 return false;
             }
             if (isArchivingEnabled() && isPackageArchived(packageName, user)) {
