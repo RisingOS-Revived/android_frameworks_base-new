@@ -1522,6 +1522,10 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
             // be larger than 0 because of the timing, leading to flickers.
             return 0.0f;
         }
+        if (mMaxExpansionHeight == mMinExpansionHeight) {
+            // The QS view has no height until its first layout.
+            return 0.0f;
+        }
         return Math.min(
                 1f, (mExpansionHeight - mMinExpansionHeight) / (mMaxExpansionHeight
                         - mMinExpansionHeight));
