@@ -24,6 +24,7 @@ import android.annotation.Hide;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
 import android.content.Context;
+import android.database.ContentObserver;
 import android.media.AudioManager;
 import android.os.Binder;
 import android.os.RemoteException;
@@ -34,12 +35,15 @@ import android.os.VibratorManager;
 import android.os.multisensory.IMultisensoryPlayer;
 import android.os.multisensory.IMultisensoryService;
 import android.os.multisensory.MultisensoryContinuousEffectModifier;
+import android.os.multisensory.MultisensoryManager;
+import android.provider.Settings;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
 
 import androidx.annotation.NonNull;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.DumpUtils;
 import com.android.server.SystemService;
 import com.android.server.multisensory.repository.MultisensoryRepository;
@@ -102,9 +106,23 @@ public class MultisensoryService extends IMultisensoryService.Stub {
                     new MultisensoryServiceScope(
                             new MultisensoryRepository(), defaultVibratorId, audioManager);
             mServiceScope.initialize(defaultVibrator, mContext.getContentResolver());
+            observeSound(Settings.Global.LOCK_SOUND, MultisensoryManager.TOKEN_LOCK);
+            observeSound(Settings.Global.UNLOCK_SOUND, MultisensoryManager.TOKEN_UNLOCK);
         } finally {
             Trace.traceEnd(TRACE_TAG_VIBRATOR);
         }
+    }
+
+    /** Sounds are loaded at boot, so follow the ones that can be changed in Settings. */
+    private void observeSound(String setting, @MultisensoryManager.Token int token) {
+        mContext.getContentResolver().registerContentObserver(
+                Settings.Global.getUriFor(setting), /* notifyForDescendants= */ false,
+                new ContentObserver(BackgroundThread.getHandler()) {
+                    @Override
+                    public void onChange(boolean selfChange) {
+                        mServiceScope.updateSound(token, mContext.getContentResolver());
+                    }
+                });
     }
 
     /** Return whether the service has initialized */

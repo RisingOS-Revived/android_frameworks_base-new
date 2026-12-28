@@ -66,6 +66,15 @@ public class MultisensoryRepository {
         }
     }
 
+    /** Read the sound of a token again, after its setting changed. */
+    public void updateSoundEffect(
+            @MultisensoryManager.Token int token, @NonNull ContentResolver contentResolver) {
+        String soundResource = MultisensorySoundData.getSoundNameForToken(token);
+        if (soundResource != null) {
+            mSoundEffects.put(token, Settings.Global.getString(contentResolver, soundResource));
+        }
+    }
+
     /** Get the haptic effect for a given token */
     public @NonNull MultisensoryHapticEffect getHapticEffect(@MultisensoryManager.Token int token) {
         return mHapticEffects.get(token);
