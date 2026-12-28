@@ -25,6 +25,9 @@ import android.net.wifi.ScanResult
 import android.net.wifi.WifiInfo
 import android.os.UserHandle
 import android.provider.Settings
+import androidx.annotation.DrawableRes
+
+import com.android.systemui.res.R
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
@@ -41,6 +44,16 @@ object WifiStandardController {
                 else flowOf(ScanResult.WIFI_STANDARD_UNKNOWN)
             }
             .distinctUntilChanged()
+
+    /** Icon of a Wi-Fi standard, or null if there is none to show. */
+    @DrawableRes
+    fun iconRes(wifiStandard: Int): Int? = when (wifiStandard) {
+        ScanResult.WIFI_STANDARD_11N -> R.drawable.ic_wifi_standard_4
+        ScanResult.WIFI_STANDARD_11AC -> R.drawable.ic_wifi_standard_5
+        ScanResult.WIFI_STANDARD_11AX -> R.drawable.ic_wifi_standard_6
+        ScanResult.WIFI_STANDARD_11BE -> R.drawable.ic_wifi_standard_7
+        else -> null
+    }
 
     // Wi-Fi refreshes the network's WifiInfo, standard included, on every association and roam.
     private fun connectedWifiStandardFlow(context: Context): Flow<Int> = callbackFlow {

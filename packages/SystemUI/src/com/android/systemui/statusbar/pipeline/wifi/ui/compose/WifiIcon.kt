@@ -16,17 +16,26 @@
 
 package com.android.systemui.statusbar.pipeline.wifi.ui.compose
 
+import android.net.wifi.ScanResult
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.WifiStandardController
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.ActivityIndicators
 import com.android.systemui.statusbar.shared.ui.compose.StatusBarIcon
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
@@ -56,16 +65,37 @@ fun WifiIcon(viewModel: SystemStatusIconViewModel.Wifi, modifier: Modifier = Mod
                         )
                     }
                 }
-                StatusBarIcon(
-                    icon = icon,
-                    iconHeightDp = dimensionResource(viewModel.iconSpecs.heightRes),
-                )
+                WifiSignalIcon(icon, dimensionResource(viewModel.iconSpecs.heightRes))
             }
         } else {
-            StatusBarIcon(
-                icon = icon,
-                iconHeightDp = dimensionResource(viewModel.iconSpecs.heightRes),
-            )
+            WifiSignalIcon(icon, dimensionResource(viewModel.iconSpecs.heightRes))
         }
+    }
+}
+
+/** The signal icon, with the Wi-Fi standard in its lower end corner if that is turned on. */
+@Composable
+private fun WifiSignalIcon(icon: Icon, height: Dp) {
+    val context = LocalContext.current
+    val wifiStandard by
+        remember(context) { WifiStandardController.wifiStandard(context) }
+            .collectAsStateWithLifecycle(initialValue = ScanResult.WIFI_STANDARD_UNKNOWN)
+    val standardIcon = WifiStandardController.iconRes(wifiStandard)
+    if (standardIcon == null) {
+        StatusBarIcon(icon = icon, iconHeightDp = height)
+        return
+    }
+    // The number only fills a corner of its drawable, so draw that larger than the signal icon.
+    Box {
+        StatusBarIcon(
+            icon = icon,
+            iconHeightDp = height,
+            modifier = Modifier.align(Alignment.CenterStart).padding(end = height * 0.32f),
+        )
+        StatusBarIcon(
+            icon = Icon.Resource(standardIcon, contentDescription = null),
+            iconHeightDp = height * 1.5f,
+            modifier = Modifier.align(Alignment.CenterEnd).offset(y = height * -0.125f),
+        )
     }
 }
