@@ -84,6 +84,22 @@ public final class MultisensoryPlayerDefault {
         }
     }
 
+    /** Swap the loaded sound of a token. Should be synchronized by the caller, like play. */
+    public void updateSound(@MultisensoryManager.Token int token, String soundUri) {
+        int oldSoundId = mTokenSoundIds.get(token, -1);
+        if (oldSoundId != -1) {
+            mSoundPool.unload(oldSoundId);
+            mTokenSoundIds.delete(token);
+        }
+        if (soundUri == null) return;
+        int soundId = mSoundPool.load(soundUri, 1);
+        if (soundId != 0) {
+            mTokenSoundIds.put(token, soundId);
+        } else {
+            Slog.w(TAG, "Failed to load " + soundUri + " for token " + token);
+        }
+    }
+
     /**
      * Vibrates the device given multisensory token without performing permission checks.
      */

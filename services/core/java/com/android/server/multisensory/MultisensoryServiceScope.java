@@ -132,6 +132,19 @@ public class MultisensoryServiceScope {
         mDefaultPlayer.loadAudioResources(mRepository);
     }
 
+    /** Load the sound of a token again, after its setting changed. */
+    public void updateSound(
+            @MultisensoryManager.Token int token, @NonNull ContentResolver contentResolver) {
+        mRepository.updateSoundEffect(token, contentResolver);
+        long remotePlayerId;
+        synchronized (mLock) {
+            mDefaultPlayer.updateSound(token, mRepository.getSoundEffect(token));
+            if (!mRemotePlayerScope.isRemotePlayerConfigured()) return;
+            remotePlayerId = mRemotePlayerScope.getCurrentPlayerId();
+        }
+        loadTokensInRemotePlayer(remotePlayerId);
+    }
+
     private void onRemotePlayerDropped(long droppedPlayerId) {
         synchronized (mLock) {
             if (droppedPlayerId == mRemotePlayerScope.getCurrentPlayerId()) {
