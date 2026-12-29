@@ -302,7 +302,12 @@ fun <T> fitAxQsGridItems(
     items: List<AxQsGridItem<T>>,
     columns: Int,
     maxRows: Int?,
-): List<AxQsGridItem<T>> = packItems(items, columns, maxRows).map { it.item }
+): List<AxQsGridItem<T>> =
+    packItems(items, columns, maxRows).map {
+        // With fewer rows, a saved position can be below the last one.
+        if (maxRows == null) it.item
+        else it.item.copy(position = AxQsGridPosition(it.column, it.row))
+    }
 
 internal fun <T> positionAxQsGridItems(
     items: List<AxQsGridItem<T>>,
