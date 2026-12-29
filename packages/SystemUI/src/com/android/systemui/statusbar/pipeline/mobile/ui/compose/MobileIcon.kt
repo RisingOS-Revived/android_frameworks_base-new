@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
@@ -103,6 +104,19 @@ private fun MobileIcon(state: MobileIconState, iconModel: SignalIconModel.Cellul
     val netTypeSpacing =
         with(LocalDensity.current) { MobileIconDimensions.NetworkTypeIconSpacing.toDp() }
 
+    if (state.showHdBadge) {
+        val height = with(LocalDensity.current) { MobileIconDimensions.IconHeightSp.toDp() }
+        val paddingEnd = with(LocalDensity.current) { MobileIconDimensions.HdBadgePaddingSp.toDp() }
+        Image(
+            painter = painterResource(R.drawable.ic_hd_badge),
+            contentDescription = stringResource(R.string.status_bar_hd_calling),
+            modifier =
+                Modifier.padding(end = paddingEnd).height(height).dynamicIslandIconFade(),
+            colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
+            contentScale = ContentScale.FillHeight,
+        )
+    }
+
     if (activityContainerVisible) {
         Column(modifier = Modifier.dynamicIslandIconFade()) {
             ActivityIndicators(
@@ -147,11 +161,19 @@ private fun MobileIcon(state: MobileIconState, iconModel: SignalIconModel.Cellul
         Spacer(Modifier.size(netTypeSpacing))
     }
 
-    MobileSignalIcon(
-        viewModel = iconModel,
-        color = contentColor,
-        modifier = Modifier.dynamicIslandIconFade(),
-    )
+    if (state.showHd) {
+        HdSignalIcon(
+            viewModel = iconModel,
+            color = contentColor,
+            modifier = Modifier.dynamicIslandIconFade(),
+        )
+    } else {
+        MobileSignalIcon(
+            viewModel = iconModel,
+            color = contentColor,
+            modifier = Modifier.dynamicIslandIconFade(),
+        )
+    }
 
     if (roaming) {
         Spacer(Modifier.size(spacing))
@@ -165,6 +187,33 @@ private fun MobileIcon(state: MobileIconState, iconModel: SignalIconModel.Cellul
             modifier = Modifier.height(height).offset(y = paddingTop).dynamicIslandIconFade(),
             colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
             contentScale = ContentScale.FillHeight,
+        )
+    }
+}
+
+/** The signal strength with a small HD over its shortest bar. */
+@Composable
+private fun HdSignalIcon(
+    viewModel: SignalIconModel.CellularTypeIconModel,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val width = with(density) { MobileIconDimensions.HdWidthSp.toDp() }
+    val height = with(density) { MobileIconDimensions.HdHeightSp.toDp() }
+    val start = with(density) { width - MobileIconDimensions.HdOverlapSp.toDp() }
+
+    Box(modifier) {
+        MobileSignalIcon(
+            viewModel = viewModel,
+            color = color,
+            modifier = Modifier.padding(start = start),
+        )
+        Image(
+            painter = painterResource(R.drawable.ic_hd_calling),
+            contentDescription = stringResource(R.string.status_bar_hd_calling),
+            modifier = Modifier.align(Alignment.TopStart).size(width, height),
+            colorFilter = ColorFilter.tint(color, BlendMode.SrcIn),
         )
     }
 }
@@ -315,4 +364,9 @@ private object MobileIconDimensions {
     val NetworkTypeIconSpacing = 6.sp
     val RoamingIconHeightSp = 10.sp
     val RoamingIconPaddingTopSp = 1.sp
+    val HdBadgePaddingSp = 4.sp
+    // As tall as the space over the shortest bar, and up to the second one.
+    val HdHeightSp = 6.sp
+    val HdWidthSp = 9.sp
+    val HdOverlapSp = 3.sp
 }

@@ -49,6 +49,12 @@ interface MobileIconState : Activatable {
     val activityInVisible: Boolean
     val activityOutVisible: Boolean
     val activityContainerVisible: Boolean
+    /** Whether HD calling (VoLTE/VoNR) is shown as a part of the signal icon. */
+    val showHd: Boolean
+        get() = false
+    /** Whether HD calling is shown as a separate badge. */
+    val showHdBadge: Boolean
+        get() = false
 
     interface Factory {
         val subscriptionId: Int
