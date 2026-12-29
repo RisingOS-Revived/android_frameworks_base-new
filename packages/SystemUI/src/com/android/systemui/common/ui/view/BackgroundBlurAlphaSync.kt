@@ -30,9 +30,13 @@ import kotlinx.coroutines.DisposableHandle
  * drag, the bouncer) a blurred lock icon or shortcut therefore keeps its full blur until the view
  * stops drawing, well after the icon itself has gone. Before every frame, fold the alphas from the
  * view up to the window root into the drawable instead.
+ *
+ * Set [followAlpha] to false when something else drives the alpha of the drawable, such as in the
+ * scene container: compose fades its elements without changing the alpha of any view.
  */
 class BackgroundBlurAlphaSync(
     private val view: View,
+    private val followAlpha: Boolean = true,
     private val drawable: () -> BackgroundBlurDrawable?,
 ) : ViewTreeObserver.OnPreDrawListener {
 
@@ -43,7 +47,11 @@ class BackgroundBlurAlphaSync(
 
     /** Applies the current effective alpha of [view] to the drawable. */
     fun sync() {
-        val blur = drawable() ?: return
+        if (!followAlpha) return
+        drawable()?.let(::syncAlpha)
+    }
+
+    private fun syncAlpha(blur: BackgroundBlurDrawable) {
         var alpha = 1f
         var v: View? = view
         while (v != null && alpha > 0f) {
