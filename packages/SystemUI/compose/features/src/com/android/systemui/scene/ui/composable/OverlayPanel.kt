@@ -301,6 +301,8 @@ object OverlayPanel {
         @Composable
         @ReadOnlyComposable
         fun panelBackground(transparencyEnabled: Boolean): Color {
+            // Read configuration to invalidate on changes
+            LocalConfiguration.current
             return Color(
                 shadePanel(
                     context = LocalContext.current,

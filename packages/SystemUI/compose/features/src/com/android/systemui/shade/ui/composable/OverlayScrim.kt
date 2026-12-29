@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -81,6 +82,10 @@ object OverlayScrim {
         val ScrimBackground: Color
             @Composable
             @ReadOnlyComposable
-            get() = Color(ShadeColors.shadePanelScrimBehind(LocalContext.current))
+            get() {
+                // Read configuration to invalidate on changes
+                LocalConfiguration.current
+                return Color(ShadeColors.shadePanelScrimBehind(LocalContext.current))
+            }
     }
 }
