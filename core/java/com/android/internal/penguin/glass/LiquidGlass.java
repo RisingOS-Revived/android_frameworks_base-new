@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package com.android.internal.penguin.glass;
+package com.android.internal.util.android.glass;
 
 import android.annotation.ColorInt;
 import android.graphics.RenderEffect;
@@ -75,7 +75,11 @@ public final class LiquidGlass {
             + "  return half4(clamp(color.rgb, 0.0, 1.0), 1.0) * alpha;\n"
             + "}\n";
 
+    public static final @ColorInt int TINT_LIGHT = 0x99F2F2F7;
+    public static final @ColorInt int TINT_DARK = 0x991C1C1E;
+
     private final RuntimeShader mShader = new RuntimeShader(SHADER);
+    private float mBlurRadius;
 
     {
         mShader.setFloatUniform("innerShadow", 0f);
@@ -87,10 +91,6 @@ public final class LiquidGlass {
         mShader.setFloatUniform("innerShadow", strength);
         return this;
     }
-    private float mBlurRadius;
-
-    public static final @ColorInt int TINT_LIGHT = 0x99F2F2F7;
-    public static final @ColorInt int TINT_DARK = 0x991C1C1E;
 
     public LiquidGlass setShape(float left, float top, float right, float bottom, float radius) {
         mShader.setFloatUniform("shape", left, top, right, bottom);

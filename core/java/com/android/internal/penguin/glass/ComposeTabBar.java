@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package com.android.internal.penguin.glass;
+package com.android.internal.util.android.glass;
 
 import android.content.res.TypedArray;
 import android.graphics.Bitmap;
@@ -24,6 +24,7 @@ import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.MotionEvent;
+import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -54,6 +55,8 @@ final class ComposeTabBar {
             + "  return c * half(smoothstep(0.05, 0.16, d));\n"
             + "}\n";
 
+    private static final int[] sLocation = new int[2];
+
     final View mView;
     private final int mBarId;
     private final float mDensity;
@@ -61,6 +64,7 @@ final class ComposeTabBar {
     private final Rect mBar = new Rect();
     private final ViewGroup mHost;
     private final int[] mTabIds;
+    private final boolean mFloat;
     private final int mShift;
     private final int mOriginalHeight;
     private boolean mOwned;
@@ -74,7 +78,8 @@ final class ComposeTabBar {
     private final Runnable mRecheck = this::recheck;
     private final LiquidMotion mMotion = new LiquidMotion(78f / 56f, () -> mMask.invalidateSelf());
 
-    private ComposeTabBar(View view, int barId, Rect bar, int[] tabIds, ViewGroup host) {
+    private ComposeTabBar(View view, int barId, Rect bar, int[] tabIds, ViewGroup host,
+            boolean floatOver) {
         mView = view;
         mBarId = barId;
         mTabIds = tabIds;
@@ -84,10 +89,11 @@ final class ComposeTabBar {
         mMask.setBounds(0, 0, host.getWidth(), host.getHeight());
         host.getOverlay().add(mMask);
         mMotion.setMax(Math.max(tabIds.length - 1, 0));
-        mShift = host.getHeight() - (view.getTop() + bar.top);
+        mFloat = floatOver;
+        mShift = floatOver ? host.getHeight() - (view.getTop() + bar.top) : 0;
         mOriginalHeight = host.getLayoutParams().height;
         mGrownHeight = host.getHeight() + mShift;
-        setHeight(mGrownHeight);
+        if (mFloat) setHeight(mGrownHeight);
     }
 
     private void setHeight(int height) {
@@ -101,10 +107,12 @@ final class ComposeTabBar {
         mMotion.cancel();
         mView.removeCallbacks(mRecheck);
         mHost.getOverlay().remove(mMask);
-        setHeight(mOriginalHeight);
+        if (mFloat) setHeight(mOriginalHeight);
     }
 
     boolean onTouch(MotionEvent ev) {
+        // Without floating the bar stays where it is and takes its own touches.
+        if (!mFloat) return false;
         RectF capsule = mMask.mCapsuleInWindow;
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
@@ -144,11 +152,21 @@ final class ComposeTabBar {
     }
 
     boolean update() {
-        if (mView.getParent() != mHost || !mView.isShown()) return false;
+        if (mView.getParent() != mHost || !mView.isShown() || hasSurface(mView)) return false;
         AccessibilityNodeProvider provider = mView.getAccessibilityNodeProvider();
         if (provider == null) return false;
         AccessibilityNodeInfo node = provider.createAccessibilityNodeInfo(mBarId);
         if (node == null) return false;
+        if (!mFloat) {
+            if (!node.isVisibleToUser()) return false;
+            Rect bar = boundsInView(mView, node);
+            if (!bar.equals(mBar)) {
+                mBar.set(bar);
+                mMask.invalidateSelf();
+            }
+            updateMaskBounds();
+            return true;
+        }
 
         int base = ((ViewGroup) mHost.getParent()).getHeight() - mHost.getTop();
         if (base > 0) setHeight(base + mShift);
@@ -167,11 +185,15 @@ final class ComposeTabBar {
         mView.removeCallbacks(mRecheck);
         mView.postDelayed(mRecheck, next);
 
+        updateMaskBounds();
+        return true;
+    }
+
+    private void updateMaskBounds() {
         if (mMask.getBounds().width() != mHost.getWidth()
                 || mMask.getBounds().height() != mHost.getHeight()) {
             mMask.setBounds(0, 0, mHost.getWidth(), mHost.getHeight());
         }
-        return true;
     }
 
     void setPoll(Runnable poll) {
@@ -221,9 +243,23 @@ final class ComposeTabBar {
         return true;
     }
 
-    static ComposeTabBar find(View view) {
+    /**
+     * Whether there is a SurfaceView in the view. The bar draws the view a second time, scaled to
+     * the capsule, and the surface would follow that: all of the app gets smaller, as Flutter apps
+     * draw into one.
+     */
+    private static boolean hasSurface(View view) {
+        if (view instanceof SurfaceView) return true;
+        if (!(view instanceof ViewGroup group)) return false;
+        for (int i = group.getChildCount() - 1; i >= 0; i--) {
+            if (hasSurface(group.getChildAt(i))) return true;
+        }
+        return false;
+    }
+
+    static ComposeTabBar find(View view, boolean floatOver) {
         AccessibilityNodeProvider provider = view.getAccessibilityNodeProvider();
-        if (provider == null || view.getWidth() == 0) return null;
+        if (provider == null || view.getWidth() == 0 || hasSurface(view)) return null;
         if (!(view.getParent() instanceof ViewGroup)) return null;
         ViewGroup host = (ViewGroup) view.getParent();
         if (host.getLayoutParams() == null || !(host.getParent() instanceof ViewGroup)) {
@@ -240,7 +276,7 @@ final class ComposeTabBar {
         if (!search(view, provider, root, density, budget, found, bar, tabs)) return null;
         int[] tabIds = new int[tabs.size()];
         for (int i = 0; i < tabIds.length; i++) tabIds[i] = tabs.get(i);
-        return new ComposeTabBar(view, found[0], bar, tabIds, host);
+        return new ComposeTabBar(view, found[0], bar, tabIds, host, floatOver);
     }
 
     private static boolean search(View view, AccessibilityNodeProvider provider,
@@ -272,6 +308,8 @@ final class ComposeTabBar {
         }
         if (r.bottom < view.getHeight() - 120 * density) return false;
         int selected = 0;
+        int minW = Integer.MAX_VALUE;
+        int maxW = 0;
         int lastRight = Integer.MIN_VALUE / 2;
         for (int i = 0; i < node.getChildCount(); i++) {
             int id = AccessibilityNodeInfo.getVirtualDescendantId(node.getChildId(i));
@@ -284,13 +322,13 @@ final class ComposeTabBar {
             }
             if (c.left < lastRight - 2) return false;
             lastRight = c.right;
+            minW = Math.min(minW, c.width());
+            maxW = Math.max(maxW, c.width());
             tabs.add(id);
             if (child.isSelected()) selected++;
         }
-        return tabs.size() >= 2 && tabs.size() <= 6 && selected == 1;
+        return tabs.size() >= 2 && tabs.size() <= 6 && selected == 1 && maxW <= minW * 1.8f;
     }
-
-    private static final int[] sLocation = new int[2];
 
     private static Rect boundsInView(View view, AccessibilityNodeInfo node) {
         Rect r = new Rect();
@@ -301,6 +339,7 @@ final class ComposeTabBar {
     }
 
     private final class Mask extends Drawable {
+        private final Paint mPage = new Paint();
         private final Paint mShadow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mRim = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF mCapsule = new RectF();
@@ -309,22 +348,8 @@ final class ComposeTabBar {
         private float mShadowW;
         private float mShadowH;
 
-        Mask() {
-            mRim.setStyle(Paint.Style.STROKE);
-        }
-
-        private float dp(float v) {
-            return v * mDensity;
-        }
-
         final RectF mCapsuleInWindow = new RectF();
         private final int[] mHostLocation = new int[2];
-
-        @Override
-        public void draw(Canvas canvas) {
-            if (mBar.isEmpty() || !canvas.isHardwareAccelerated()) return;
-            drawFloating(canvas);
-        }
 
         private final RectF mBarF = new RectF();
         private float mRimTop = Float.NaN;
@@ -337,6 +362,62 @@ final class ComposeTabBar {
         private final RectF mSource = new RectF();
         private RuntimeShader mKey;
         private int mGlassKey;
+
+        private final RectF mPill = new RectF();
+        private final Paint mPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        private int mPageColor;
+        private boolean mPageResolved;
+
+        Mask() {
+            mRim.setStyle(Paint.Style.STROKE);
+        }
+
+        private float dp(float v) {
+            return v * mDensity;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            if (mBar.isEmpty() || !canvas.isHardwareAccelerated()) return;
+            if (mFloat) drawFloating(canvas);
+            else drawInPlace(canvas);
+        }
+
+        private void drawInPlace(Canvas canvas) {
+            float ox = mView.getLeft();
+            float oy = mView.getTop();
+            mBarF.set(mBar);
+            mBarF.offset(ox, oy);
+            float side = dp(SIDE_MARGIN_DP);
+            float inset = dp(VERTICAL_INSET_DP);
+            mCapsule.set(mBarF.left + side, mBarF.top + inset, mBarF.right - side,
+                    mBarF.bottom - inset);
+            float r = mCapsule.height() / 2f;
+            int page = pageColor();
+            boolean dark = isDark(page);
+
+            mPage.setColor(page);
+            canvas.drawRect(mBarF.left, mBarF.top, mBarF.right, oy + mView.getHeight(), mPage);
+            mPath.reset();
+            mPath.addRoundRect(mCapsule, r, r, Path.Direction.CW);
+            canvas.save();
+            canvas.clipOutPath(mPath);
+            drawShadow(canvas, dark);
+            canvas.restore();
+
+            float scale = mCapsule.width() / mBarF.width();
+            canvas.save();
+            canvas.clipPath(mPath);
+            canvas.translate(mCapsule.centerX(), mCapsule.centerY());
+            canvas.scale(scale, scale);
+            canvas.translate(-mBarF.centerX(), -mBarF.centerY());
+            canvas.clipRect(mBarF);
+            canvas.drawRenderNode(mView.updateDisplayListIfDirty());
+            canvas.restore();
+
+            drawRim(canvas, r, dark);
+        }
 
         private void drawFloating(Canvas canvas) {
             float ox = mView.getLeft();
@@ -414,9 +495,6 @@ final class ComposeTabBar {
             drawRim(canvas, r, dark);
         }
 
-        private final RectF mPill = new RectF();
-        private final Paint mPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
         private void drawPill(Canvas canvas, boolean dark) {
             float v = mMotion.value();
             if (mSelected < 0 || Float.isNaN(v) || mTabIds.length == 0) return;
@@ -471,9 +549,6 @@ final class ComposeTabBar {
             mShadow.setColor(dark ? 0x40000000 : 0x1F000000);
             canvas.drawBitmap(mShadowBitmap, mCapsule.left - pad, mCapsule.top - pad, mShadow);
         }
-
-        private int mPageColor;
-        private boolean mPageResolved;
 
         private int pageColor() {
             if (!mPageResolved) {
