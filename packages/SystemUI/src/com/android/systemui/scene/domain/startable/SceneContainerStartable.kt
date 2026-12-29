@@ -168,6 +168,9 @@ constructor(
     private val hardwareVibrationAttributes =
         VibrationAttributes.createForUsage(VibrationAttributes.USAGE_HARDWARE_FEEDBACK)
 
+    /** Whether the unlock token was played since the lockscreen could last be swiped away. */
+    private var unlockTokenPlayed = false
+
     private val shadePendingDisplayId: Flow<Int> = shadeDisplaysInteractor.get().pendingDisplayId
 
     override fun start() {
@@ -189,6 +192,7 @@ constructor(
                 sharedSceneContainerInteractor.handleOcclusion(applicationScope)
             }
             handleDeviceEntryHapticsWhileDeviceNotGone()
+            playUnlockSoundOnSwipe()
             hydrateWindowController()
             hydrateBackStack()
             resetShadeSessions()
@@ -420,6 +424,41 @@ constructor(
         }
     }
 
+    /**
+     * Plays the unlock sound when the lockscreen is swiped away without a bouncer. The biometrics,
+     * the bouncer and the lock icon play it on their own.
+     */
+    private fun playUnlockSoundOnSwipe() {
+        if (
+            !Flags.useMultisensoryManagerFeedback() ||
+                !android.os.multisensory.Flags.enableMultisensoryFeedback()
+        ) {
+            return
+        }
+        applicationScope.launch {
+            var couldSwipe = false
+            deviceEntryInteractor.canSwipeToEnter.collect { canSwipe ->
+                if (canSwipe == true) {
+                    unlockTokenPlayed = false
+                } else if (
+                    couldSwipe &&
+                        !unlockTokenPlayed &&
+                        deviceEntryInteractor.isDeviceEntered.value &&
+                        deviceEntryHapticsInteractor.isEntrySoundEnabled()
+                ) {
+                    msdlPlayer.playToken(
+                        MSDLToken.UNLOCK,
+                        InteractionProperties.SoundControlProperties(
+                            true,
+                            vibrationAttributes = hardwareVibrationAttributes,
+                        ),
+                    )
+                }
+                couldSwipe = canSwipe == true
+            }
+        }
+    }
+
     private fun handleDeviceEntryHapticsWhileDeviceNotGone() {
         applicationScope.launch {
             sceneInteractor.currentScene.collectLatest { currentScene ->
@@ -429,6 +468,7 @@ constructor(
                         launch {
                             deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry.collect {
                                 currentScene ->
+                                unlockTokenPlayed = true
                                 val playAudio = deviceEntryHapticsInteractor.isEntrySoundEnabled()
                                 if (
                                     Flags.useMultisensoryManagerFeedback() &&

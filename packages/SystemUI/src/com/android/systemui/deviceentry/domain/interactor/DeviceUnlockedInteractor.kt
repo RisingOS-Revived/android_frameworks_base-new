@@ -65,6 +65,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
@@ -300,6 +301,8 @@ constructor(
                                     "keyguard is ${if (keyguardEnabled) "enabled" else "disabled"}",
                             )
                             repository.deviceUnlockStatus.value = DeviceUnlockStatus(true, null)
+                            // The keyguard is only enabled here with swipe, not with none.
+                            if (keyguardEnabled) playLockSoundOnSleep()
                         } else {
                             handleLockAndUnlockEvents()
                         }
@@ -351,6 +354,24 @@ constructor(
         }
         unlockForPowerButtonGestureRequests.trySend(debuggingReason)
         return true
+    }
+
+    /**
+     * Plays the lock sound for the swipe lockscreen. The device always counts as unlocked with it,
+     * so there is no lock event to play the sound on.
+     */
+    private suspend fun playLockSoundOnSleep() {
+        if (!Flags.playKeyguardSoundsInFlexiglass()) return
+        powerInteractor.detailedWakefulness
+            .distinctUntilChangedBy { it.isAsleep() }
+            // Only changes count, not the state the device is already in.
+            .drop(1)
+            .collect {
+                // Not when the lockscreen was still showing, as with the other lock methods.
+                if (it.isAsleep() && it.asleepFromPreviouslyEnteredDevice()) {
+                    keyguardSoundInteractor.get().playLockSound()
+                }
+            }
     }
 
     private suspend fun handleLockAndUnlockEvents() {
