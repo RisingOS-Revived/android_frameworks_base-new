@@ -113,6 +113,8 @@ class ImsRepositoryImpl(
                         imsMmTelManager.unregisterMmTelCapabilityCallback(capabilityCallback)
                     }
                     registered = false
+                    // Nothing reports that the registration is gone after this.
+                    trySend(CallbackEvent.OnImsRegistrationChanged(false, null))
                 }
                 override fun onError() {
                     if (!registered) return
@@ -121,6 +123,8 @@ class ImsRepositoryImpl(
                         imsMmTelManager.unregisterMmTelCapabilityCallback(capabilityCallback)
                     }
                     registered = false
+                    // Nothing reports that the registration is gone after this.
+                    trySend(CallbackEvent.OnImsRegistrationChanged(false, null))
                 }
             }
 
