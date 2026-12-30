@@ -16,16 +16,12 @@
 
 package com.android.systemui.shade
 
-import android.app.WindowConfiguration
 import android.content.Context
-import android.content.Intent
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.PowerManager
 import android.os.SystemClock
-import android.os.UserHandle
 import android.provider.Settings
-import android.util.Log
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ViewConfiguration
@@ -34,7 +30,6 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
-import com.android.systemui.shared.system.ActivityManagerWrapper
 import com.android.systemui.statusbar.StatusBarState
 import com.android.systemui.statusbar.phone.CentralSurfaces
 import dagger.Lazy
@@ -67,7 +62,7 @@ class QQSGestureListener @Inject constructor(
             lastDoubleTapUpTime = 0L
             tapStartedOnSleepSurface = false
             mainHandler.removeCallbacks(deferredSleep)
-            openCurrentAppInFreeform(e.displayId)
+            FreeformStarter.openCurrentApp(context, e.displayId)
             return false
         }
         tapStartedOnSleepSurface = isSleepSurface(e)
@@ -185,28 +180,6 @@ class QQSGestureListener @Inject constructor(
             shade.shadeExpansion <= 0f && shade.qsExpansion <= 0f && e.y < quickQsOffsetHeight
     }
 
-    /** Asks LMOFreeform to move the task in the foreground into a freeform window. */
-    private fun openCurrentAppInFreeform(displayId: Int) {
-        val task =
-            try {
-                ActivityManagerWrapper.getInstance().getRunningTask()
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not get the running task for the freeform gesture", e)
-                null
-            } ?: return
-        val activity = task.topActivity ?: return
-        if (task.displayId != displayId || task.activityType in NON_FREEFORM_TYPES) return
-        context.sendBroadcastAsUser(
-            Intent("com.libremobileos.freeform.START_FREEFORM")
-                .setPackage("com.libremobileos.freeform")
-                .putExtra("packageName", activity.packageName)
-                .putExtra("activityName", activity.className)
-                .putExtra("userId", task.userId)
-                .putExtra("taskId", task.taskId),
-            UserHandle.CURRENT,
-        )
-    }
-
     private fun isSleepSurface(e: MotionEvent): Boolean {
         val shade = shadeInteractor.get()
         // The legacy keyguard panel itself is expanded, so use normalized expansion rather
@@ -219,13 +192,6 @@ class QQSGestureListener @Inject constructor(
     }
 
     private companion object {
-        const val TAG = "QQSGestureListener"
         const val TRIPLE_TAP_TIMEOUT_MS = 250L
-        val NON_FREEFORM_TYPES =
-            setOf(
-                WindowConfiguration.ACTIVITY_TYPE_HOME,
-                WindowConfiguration.ACTIVITY_TYPE_RECENTS,
-                WindowConfiguration.ACTIVITY_TYPE_DREAM,
-            )
     }
 }

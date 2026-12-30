@@ -7316,6 +7316,14 @@ public final class Settings {
         public static final String ENABLE_RIPPLE_EFFECT = "enable_ripple_effect";
 
         /**
+         * Whether triple tapping the gesture navigation handle opens the current app in freeform
+         * 0 = off, 1 = on
+         */
+        @android.annotation.Hide
+        public static final String NAVIGATION_BAR_TRIPLE_TAP_FREEFORM =
+                "navigation_bar_triple_tap_freeform";
+
+        /**
          * Whether to vibrate on succesful fingerprint authentication
          */
         @android.annotation.Hide

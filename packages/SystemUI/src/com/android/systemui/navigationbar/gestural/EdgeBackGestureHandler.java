@@ -92,6 +92,7 @@ import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.plugins.NavigationEdgeBackPlugin;
 import com.android.systemui.res.R;
 import com.android.systemui.settings.UserTracker;
+import com.android.systemui.shade.FreeformStarter;
 import com.android.systemui.shared.system.ActivityManagerWrapper;
 import com.android.systemui.shared.system.QuickStepContract;
 import com.android.systemui.shared.system.QuickStepContract.SystemUiStateFlags;
@@ -153,6 +154,8 @@ public class EdgeBackGestureHandler implements TunerService.Tunable {
             Settings.Secure.BACK_GESTURE_ARROW;
     private static final String BACK_GESTURE_HAPTIC =
             Settings.Secure.BACK_GESTURE_HAPTIC;
+    private static final String NAVIGATION_BAR_TRIPLE_TAP_FREEFORM =
+            "system:" + Settings.System.NAVIGATION_BAR_TRIPLE_TAP_FREEFORM;
 
     private static final int MAX_NUM_LOGGED_PREDICTIONS = 10;
     private static final int MAX_NUM_LOGGED_GESTURES = 10;
@@ -348,6 +351,9 @@ public class EdgeBackGestureHandler implements TunerService.Tunable {
     private boolean mIsBackGestureArrowEnabled;
     private boolean mIsEdgeHapticEnabled;
 
+    private boolean mIsTripleTapFreeformEnabled;
+    private final NavHandleTripleTapDetector mTripleTapDetector;
+
     private final NavigationEdgeBackPlugin.BackCallback mBackCallback =
             new NavigationEdgeBackPlugin.BackCallback() {
                 @Override
@@ -517,6 +523,7 @@ public class EdgeBackGestureHandler implements TunerService.Tunable {
             DesktopState desktopState) {
         mContext = context;
         mMainDisplayId = context.getDisplayId();
+        mTripleTapDetector = new NavHandleTripleTapDetector(context);
         mUiThreadContext = uiThreadContext;
         mBackgroundExecutor = backgroundExecutor;
         mBgHandler = bgHandler;
@@ -709,6 +716,7 @@ public class EdgeBackGestureHandler implements TunerService.Tunable {
         mTunerService.addTunable(this, BACK_GESTURE_HEIGHT);
         mTunerService.addTunable(this, BACK_GESTURE_ARROW);
         mTunerService.addTunable(this, BACK_GESTURE_HAPTIC);
+        mTunerService.addTunable(this, NAVIGATION_BAR_TRIPLE_TAP_FREEFORM);
     }
 
     /**
@@ -933,6 +941,10 @@ public class EdgeBackGestureHandler implements TunerService.Tunable {
             mIsEdgeHapticEnabled =
                 TunerService.parseIntegerSwitch(newValue, true);
             updateEdgeHaptic();
+        } else if (NAVIGATION_BAR_TRIPLE_TAP_FREEFORM.equals(key)) {
+            mIsTripleTapFreeformEnabled =
+                TunerService.parseIntegerSwitch(newValue, false);
+            mTripleTapDetector.reset();
         }
     }
 
@@ -1230,6 +1242,18 @@ public class EdgeBackGestureHandler implements TunerService.Tunable {
             return;
         }
 
+        if (mIsTripleTapFreeformEnabled && mInGestureNavMode
+                && ev.getDisplayId() == mMainDisplayId
+                && mTripleTapDetector.onTouch(ev, displayBackGestureHandler.getDisplaySize(),
+                        mBottomGestureHeight, mSysUiFlags)) {
+            // The app below must not get the third tap
+            displayBackGestureHandler.pilferPointers();
+            mAllowGesture = false;
+            mLogGesture = false;
+            mBackgroundExecutor.execute(
+                    () -> FreeformStarter.openCurrentApp(mContext, mMainDisplayId));
+            return;
+        }
 
         if (action == MotionEvent.ACTION_DOWN) {
             if (DEBUG_MISSING_GESTURE) {
