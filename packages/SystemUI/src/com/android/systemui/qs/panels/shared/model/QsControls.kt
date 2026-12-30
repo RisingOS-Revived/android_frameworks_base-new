@@ -526,7 +526,7 @@ private fun MediaControl(size: DpSize, interactive: Boolean, modifier: Modifier 
     val buttonSize = (base * 0.22f).coerceIn(32.dp, 48.dp)
     val artSize =
         if (compact) {
-            size.height - pad * 2
+            (size.height - pad * 2).coerceAtLeast(0.dp)
         } else {
             minOf(size.width * 0.34f, size.height * 0.42f).coerceIn(48.dp, 120.dp)
         }
@@ -732,17 +732,18 @@ private fun MediaSeekBar(
 
 @Composable
 private fun MediaArt(art: Bitmap?, artSize: Dp) {
-    val shape = RoundedCornerShape(artSize * 0.2f)
+    val safeArtSize = artSize.coerceAtLeast(0.dp)
+    val shape = RoundedCornerShape(safeArtSize * 0.2f)
     if (art != null) {
         Image(
             bitmap = art.asImageBitmap(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.size(artSize).clip(shape),
+            modifier = Modifier.size(safeArtSize).clip(shape),
         )
     } else {
         Box(
-            Modifier.size(artSize)
+            Modifier.size(safeArtSize)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center,
@@ -751,7 +752,7 @@ private fun MediaArt(art: Bitmap?, artSize: Dp) {
                 imageVector = Icons.Rounded.MusicNote,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                modifier = Modifier.size(artSize * 0.5f),
+                modifier = Modifier.size(safeArtSize * 0.5f),
             )
         }
     }
