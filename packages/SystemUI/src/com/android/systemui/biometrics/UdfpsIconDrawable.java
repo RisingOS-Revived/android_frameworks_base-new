@@ -55,7 +55,10 @@ public abstract class UdfpsIconDrawable extends Drawable {
                 mUdfpsDrawable.setCallback(null);  // Clear previous drawable callback to avoid leaks
                 mUdfpsDrawable = null;
             }
-            mUdfpsDrawable = selectedIcon == 0 ? null : loadDrawable(udfpsRes, mUdfpsIcons[selectedIcon]);
+            // The setting may come from a build with more icons.
+            if (selectedIcon > 0 && selectedIcon < mUdfpsIcons.length) {
+                mUdfpsDrawable = loadDrawable(udfpsRes, mUdfpsIcons[selectedIcon]);
+            }
         }
     };
 
