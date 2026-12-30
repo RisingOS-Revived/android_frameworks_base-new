@@ -220,7 +220,7 @@ public class KeyguardIndicationTextView extends DoubleShadowTextView {
                 if (!mCancelled) {
                     setNextIndication();
                 }
-                yTranslate.end(); // After fading out, no need to finish y-translation
+                yTranslate.cancel(); // After fading out, no need to finish y-translation
             }
 
             @Override
