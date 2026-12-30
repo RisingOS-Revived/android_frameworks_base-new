@@ -44,10 +44,13 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.LowestZIndexContentPicker
 import com.android.compose.animation.scene.MovableElementKey
+import com.android.compose.animation.scene.StaticElementContentPicker
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.systemui.scene.shared.model.Scenes
@@ -58,14 +61,41 @@ import kotlin.math.roundToInt
 val QsHeaderImageElement =
     MovableElementKey(
         "QsHeaderImage",
-        // Below the header and the tiles of both scenes.
-        LowestZIndexContentPicker(
-            contents = immutableArraySetOf(Scenes.Shade, Scenes.QuickSettings)
-        ),
+        QsHeaderImageContentPicker,
     )
 
 val NotificationsShadeHeaderImageElement = ElementKey("NotificationsShadeHeaderImage")
 val QuickSettingsShadeHeaderImageElement = ElementKey("QuickSettingsShadeHeaderImage")
+
+/**
+ * Draws the image below the header and the tiles of both scenes when going from one to the other.
+ * In all other transitions only one of the scenes has the image, so it must be drawn there: the
+ * scene with the lowest z-order would be the one behind the shade, which doesn't have it.
+ */
+private object QsHeaderImageContentPicker : StaticElementContentPicker {
+    override val contents = immutableArraySetOf<ContentKey>(Scenes.Shade, Scenes.QuickSettings)
+
+    override fun contentDuringTransition(
+        element: ElementKey,
+        transition: TransitionState.Transition,
+        fromContentZIndex: Long,
+        toContentZIndex: Long,
+    ): ContentKey {
+        val isInFromContent = transition.fromContent in contents
+        val isInToContent = transition.toContent in contents
+        return when {
+            isInFromContent && !isInToContent -> transition.fromContent
+            isInToContent && !isInFromContent -> transition.toContent
+            else ->
+                LowestZIndexContentPicker.contentDuringTransition(
+                    element,
+                    transition,
+                    fromContentZIndex,
+                    toContentZIndex,
+                )
+        }
+    }
+}
 
 /**
  * The RisingOS QS header image, drawn at the top of the shade and of the Quick Settings scene,
